@@ -1,0 +1,6 @@
+{
+  "name": "My Personal Finances",
+  "description": "Offline-first personal finance Android app with Neumorphic Soft UI, Room persistence, Hilt DI, and Arabic/English RTL/LTR support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

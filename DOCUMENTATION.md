@@ -78,8 +78,7 @@ app/src/main/
 ├── AndroidManifest.xml                  # FinanceApplication, MainActivity (adjustResize, supportsRtl), FileProvider
 ├── res/
 │   ├── font/
-│   │   ├── lexend.ttf                   # Primary Latin & numeric font
-│   │   └── noto_naskh_arabic.ttf        # Arabic script fallback font
+│   │   └── lexend_light_naskh.ttf       # Merged Lexend Light + Noto Naskh Arabic (single font, incl. rial sign U+FDFC)
 │   ├── drawable/
 │   │   ├── ic_launcher_background.xml   # Custom adaptive icon background
 │   │   ├── ic_launcher_foreground.xml   # Custom adaptive icon vector foreground
@@ -232,7 +231,7 @@ All 16 `NeumorphicColors` tokens animate over `420ms` (`FastOutSlowInEasing`) wh
 ### Tactile Neumorphic Primitives (`NeumorphicModifiers.kt`, `NeumorphicComponents.kt`)
 - **`Modifier.softDropShadow`:** Dual native `Canvas` `BlurMaskFilter` drop shadows (top-left light highlight + bottom-right cast shadow), automatically mirrored along the X-axis in RTL layouts.
 - **`Modifier.softInnerShadow`:** Clipped `EVEN_ODD` inverted cutout paths creating recessed cavities for text fields, amount inputs, and progress tracks.
-- **Typography (`Type.kt`):** Bundled `lexend.ttf` as primary font with `noto_naskh_arabic.ttf` registered via `Typeface.CustomFallbackBuilder` on API 29+.
+- **Typography (`Type.kt`):** Single bundled `lexend_light_naskh.ttf` (Lexend Light merged with Noto Naskh Arabic Regular) used for both Latin and Arabic text; no runtime fallback chain.
 - **Adaptive Breakpoints (`AdaptiveLayout.kt` & `AdaptiveFormComponents.kt`):**
   - `COMPACT` (`< 600.dp`): Bottom `NavigationBar`, single-column scrollable forms (`maxWidth = 620.dp`).
   - `MEDIUM` (`600.dp..839.dp`): Side `NavigationRail`, centered content (`maxWidth = 760.dp`).

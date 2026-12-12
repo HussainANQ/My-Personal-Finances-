@@ -1,5 +1,6 @@
 package com.example.feature.transactions
 
+import com.example.core.money.Money
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -112,7 +113,7 @@ fun AddEditIncomeScreen(
         if (!initialized && existingIncome != null) {
             title = existingIncome.title
             amountText = LocaleNumberFormatter.formatRawEditableAmount(
-                existingIncome.amount,
+                existingIncome.amountE4,
                 prefs.decimalPlaces
             )
             currencyIso = existingIncome.currencyIso
@@ -474,7 +475,7 @@ fun AddEditIncomeScreen(
                     saveTestTag = "save_income_button",
                     modifier = Modifier.widthIn(max = adaptiveFormMaxWidth(widthBucket)),
                     onSave = {
-                        val amount = amountText.replace(",", "").toDoubleOrNull() ?: 0.0
+                        val amountE4 = Money.parseOrZero(amountText)
                         val targetCurrency = currencyIso.ifBlank { prefs.primaryCurrencyIso }
                         when {
                             allIncomeWallets.isEmpty() -> {
@@ -486,7 +487,7 @@ fun AddEditIncomeScreen(
                             title.isBlank() -> {
                                 validationError = strings.validationRequiredError
                             }
-                            amount <= 0.0 -> {
+                            amountE4 <= 0L -> {
                                 validationError = strings.validationPositiveAmountError
                             }
                             else -> {
@@ -494,7 +495,7 @@ fun AddEditIncomeScreen(
                                     TransactionsUiEvent.SaveIncome(
                                         id = incomeId ?: 0L,
                                         title = title,
-                                        amount = amount,
+                                        amountE4 = amountE4,
                                         currencyIso = targetCurrency,
                                         categoryId = selectedCategoryId,
                                         subcategoryId = selectedSubcategoryId,

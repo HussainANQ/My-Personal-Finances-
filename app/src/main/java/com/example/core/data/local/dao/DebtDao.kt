@@ -20,7 +20,7 @@ import kotlin.math.max
  * 2. Processing & Transformation:
  *    Executes `@Transaction` queries to join debts with their installment history and performs
  *    atomic payment logging in [recordInstallmentTransaction]: inserts the installment log,
- *    recalculates `remainingAmount = max(0.0, current.remainingAmount - paymentAmount)`, and
+ *    recalculates `remainingAmountE4 = max(0, current.remainingAmountE4 - paymentAmountE4)`, and
  *    updates `isSettled` if remaining reaches zero.
  * 3. Output & Flow Destination:
  *    Emits reactive `Flow<List<DebtWithInstallments>>` to [FinanceRepository], ensuring DebtsScreen
@@ -60,28 +60,28 @@ interface DebtDao {
     @Transaction
     suspend fun recordInstallmentTransaction(
         debtId: Long,
-        paymentAmount: Double,
+        paymentAmountE4: Long,
         paidAtEpochMillis: Long,
         note: String
     ) {
         val current = getDebtById(debtId) ?: return
-        if (paymentAmount <= 0.0) return
+        if (paymentAmountE4 <= 0L) return
 
-        val clampedPayment = minOf(paymentAmount, current.remainingAmount)
-        val newRemaining = max(0.0, current.remainingAmount - clampedPayment)
-        val settled = newRemaining <= 0.001
+        val clampedPayment = minOf(paymentAmountE4, current.remainingAmountE4)
+        val newRemaining = max(0L, current.remainingAmountE4 - clampedPayment)
+        val settled = newRemaining == 0L
 
         insertInstallment(
             DebtInstallmentEntity(
                 debtId = debtId,
-                paymentAmount = clampedPayment,
+                paymentAmountE4 = clampedPayment,
                 paidAtEpochMillis = paidAtEpochMillis,
                 note = note
             )
         )
         updateDebt(
             current.copy(
-                remainingAmount = if (settled) 0.0 else newRemaining,
+                remainingAmountE4 = newRemaining,
                 isSettled = settled
             )
         )

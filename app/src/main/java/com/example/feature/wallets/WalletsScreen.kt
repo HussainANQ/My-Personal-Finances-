@@ -555,21 +555,21 @@ private fun WalletsSummaryCard(
             }
             SymbolAwareText(
                 text = LocaleNumberFormatter.formatCurrency(
-                    amount = uiState.totalBalanceInSummaryCurrency,
+                    amountE4 = uiState.totalBalanceInSummaryCurrencyE4,
                     currencyIso = summaryIso,
                     preferences = prefs
                 ),
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (uiState.totalBalanceInSummaryCurrency >= 0.0) neuColors.emerald else neuColors.coral
+                color = if (uiState.totalBalanceInSummaryCurrencyE4 >= 0L) neuColors.emerald else neuColors.coral
             )
-            if (uiState.otherCurrencyWalletTotals.isNotEmpty()) {
+            if (uiState.otherCurrencyWalletTotalsE4.isNotEmpty()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    uiState.otherCurrencyWalletTotals.forEach { (iso, bal) ->
+                    uiState.otherCurrencyWalletTotalsE4.forEach { (iso, bal) ->
                         val info = CurrencyCatalog.findByIso(iso)
                         NeumorphicCategoryPill(
                             label = "${info.flag} ${LocaleNumberFormatter.formatCurrency(bal, iso, prefs)}",
@@ -717,7 +717,7 @@ private fun WalletCard(
     val wallet = walletWithBalance.wallet
     val accent = Color(wallet.colorHex)
     val primaryIso = activeCurrencyIso.ifBlank { preferences.primaryCurrencyIso }
-    val primaryBalance = walletWithBalance.balanceFor(primaryIso)
+    val primaryBalance = walletWithBalance.balanceE4For(primaryIso)
 
     val typeLabel = when (wallet.walletType) {
         WalletType.CASH -> strings.walletTypeCash
@@ -784,12 +784,12 @@ private fun WalletCard(
                 }
                 SymbolAwareText(
                     text = LocaleNumberFormatter.formatCurrency(
-                        amount = primaryBalance,
+                        amountE4 = primaryBalance,
                         currencyIso = primaryIso,
                         preferences = preferences
                     ),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (primaryBalance >= 0.0) neuColors.emerald else neuColors.coral
+                    color = if (primaryBalance >= 0L) neuColors.emerald else neuColors.coral
                 )
                 NeumorphicOverflowMenuButton(
                     contentDescription = strings.moreActionsDesc,
@@ -820,11 +820,11 @@ private fun WalletCard(
                 ) {
                     secondaryCurrencies.forEach { iso ->
                         val info = CurrencyCatalog.findByIso(iso)
-                        val bal = walletWithBalance.balanceFor(iso)
+                        val bal = walletWithBalance.balanceE4For(iso)
                         SymbolAwareText(
                             text = "${info.flag} ${LocaleNumberFormatter.formatCurrency(bal, iso, preferences)}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (bal >= 0.0) neuColors.textSecondary else neuColors.coral,
+                            color = if (bal >= 0L) neuColors.textSecondary else neuColors.coral,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(neuColors.surfaceRecessed.copy(alpha = 0.7f))
@@ -905,7 +905,7 @@ private fun WalletDetailPane(
     val neuColors = LocalNeumorphicColors.current
     val wallet = walletWithBalance.wallet
     val primaryIso = activeCurrencyIso.ifBlank { preferences.primaryCurrencyIso }
-    val primaryBalance = walletWithBalance.balanceFor(primaryIso)
+    val primaryBalance = walletWithBalance.balanceE4For(primaryIso)
 
     NeumorphicCard(
         modifier = Modifier.fillMaxWidth(),
@@ -934,12 +934,12 @@ private fun WalletDetailPane(
             }
             SymbolAwareText(
                 text = LocaleNumberFormatter.formatCurrency(
-                    amount = primaryBalance,
+                    amountE4 = primaryBalance,
                     currencyIso = primaryIso,
                     preferences = preferences
                 ),
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (primaryBalance >= 0.0) neuColors.emerald else neuColors.coral
+                color = if (primaryBalance >= 0L) neuColors.emerald else neuColors.coral
             )
             if (availableCurrencies.size > 1) {
                 FlowRow(
@@ -950,11 +950,11 @@ private fun WalletDetailPane(
                         .filter { !it.equals(primaryIso, ignoreCase = true) }
                         .forEach { iso ->
                             val info = CurrencyCatalog.findByIso(iso)
-                            val bal = walletWithBalance.balanceFor(iso)
+                            val bal = walletWithBalance.balanceE4For(iso)
                             SymbolAwareText(
                                 text = "${info.flag} ${LocaleNumberFormatter.formatCurrency(bal, iso, preferences)}",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (bal >= 0.0) neuColors.textPrimary else neuColors.coral,
+                                color = if (bal >= 0L) neuColors.textPrimary else neuColors.coral,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(neuColors.surfaceRecessed.copy(alpha = 0.7f))
@@ -1064,7 +1064,7 @@ private fun WalletTransferActivityCard(
                 transfer.counterpartyName.takeIf { it.isNotBlank() },
                 sourceWalletName
             ).joinToString(" • "),
-            transfer.amount
+            transfer.amountE4
         )
         WalletMovementType.SEND -> Quadruple(
             Icons.Rounded.ArrowUpward,
@@ -1074,13 +1074,13 @@ private fun WalletTransferActivityCard(
                 transfer.counterpartyName.takeIf { it.isNotBlank() },
                 sourceWalletName
             ).joinToString(" • "),
-            -transfer.amount
+            -transfer.amountE4
         )
         WalletMovementType.TRANSFER -> Quadruple(
             Icons.Rounded.SwapHoriz,
             neuColors.slateAccent,
             "$sourceWalletName → ${destWalletName ?: sourceWalletName}",
-            transfer.amount
+            transfer.amountE4
         )
         WalletMovementType.EXCHANGE -> Quadruple(
             Icons.Rounded.CurrencyExchange,
@@ -1094,7 +1094,7 @@ private fun WalletTransferActivityCard(
                     append(destWalletName)
                 }
             },
-            transfer.amount
+            transfer.amountE4
         )
     }
 
@@ -1188,7 +1188,7 @@ private fun WalletTransferActivityCard(
                     Column(horizontalAlignment = Alignment.End) {
                         SymbolAwareText(
                             text = LocaleNumberFormatter.formatCurrency(
-                                amount = transfer.targetAmount,
+                                amountE4 = transfer.targetAmountE4,
                                 currencyIso = transfer.targetCurrencyIso,
                                 preferences = preferences,
                                 showSign = true
@@ -1198,7 +1198,7 @@ private fun WalletTransferActivityCard(
                         )
                         SymbolAwareText(
                             text = LocaleNumberFormatter.formatCurrency(
-                                amount = -transfer.amount,
+                                amountE4 = -transfer.amountE4,
                                 currencyIso = transfer.currencyIso,
                                 preferences = preferences,
                                 showSign = true
@@ -1210,7 +1210,7 @@ private fun WalletTransferActivityCard(
                 } else {
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = signedAmount,
+                            amountE4 = signedAmount,
                             currencyIso = transfer.currencyIso,
                             preferences = preferences,
                             showSign = transfer.movementType != WalletMovementType.TRANSFER

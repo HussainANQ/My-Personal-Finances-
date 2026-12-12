@@ -18,14 +18,14 @@ import kotlinx.coroutines.flow.Flow
  */
 data class CurrencyPeriodSummary(
     val currencyIso: String,
-    val totalIncome: Double = 0.0,
-    val totalExpenses: Double = 0.0,
-    val periodIncome: Double = 0.0,
-    val periodExpenses: Double = 0.0,
-    val periodCashFlow: Double = 0.0,
-    val totalDebtsOwed: Double = 0.0,
-    val totalLoansReceivable: Double = 0.0,
-    val netWorth: Double = 0.0,
+    val totalIncomeE4: Long = 0L,
+    val totalExpensesE4: Long = 0L,
+    val periodIncomeE4: Long = 0L,
+    val periodExpensesE4: Long = 0L,
+    val periodCashFlowE4: Long = 0L,
+    val totalDebtsOwedE4: Long = 0L,
+    val totalLoansReceivableE4: Long = 0L,
+    val netWorthE4: Long = 0L,
     val debtToIncomeRatio: Double = 0.0
 )
 
@@ -34,18 +34,18 @@ data class CurrencyPeriodSummary(
  */
 data class DashboardSummary(
     val primaryCurrencyIso: String = "SAR",
-    val totalIncome: Double = 0.0,
-    val totalExpenses: Double = 0.0,
-    val monthlyIncome: Double = 0.0,
-    val monthlyExpenses: Double = 0.0,
-    val monthlyCashFlow: Double = 0.0,
-    val totalDebtsOwed: Double = 0.0,
-    val totalLoansReceivable: Double = 0.0,
-    val netWorth: Double = 0.0,
+    val totalIncomeE4: Long = 0L,
+    val totalExpensesE4: Long = 0L,
+    val monthlyIncomeE4: Long = 0L,
+    val monthlyExpensesE4: Long = 0L,
+    val monthlyCashFlowE4: Long = 0L,
+    val totalDebtsOwedE4: Long = 0L,
+    val totalLoansReceivableE4: Long = 0L,
+    val netWorthE4: Long = 0L,
     val debtToIncomeRatio: Double = 0.0,
-    val totalWalletBalances: Double = 0.0,
+    val totalWalletBalancesE4: Long = 0L,
     val walletsCount: Int = 0,
-    val secondaryCurrencyBalances: Map<String, Double> = emptyMap(),
+    val secondaryCurrencyBalancesE4: Map<String, Long> = emptyMap(),
     val availableCurrencyIsos: List<String> = emptyList(),
     val currencySummaries: Map<String, CurrencyPeriodSummary> = emptyMap(),
     val topExpenseCategories: List<CategorySpendBreakdown> = emptyList(),
@@ -58,7 +58,7 @@ data class DashboardSummary(
 
 data class CategorySpendBreakdown(
     val category: CategoryEntity,
-    val amount: Double,
+    val amountE4: Long,
     val shareFraction: Float
 )
 
@@ -105,7 +105,7 @@ interface FinanceRepository {
     suspend fun saveDebt(debt: DebtEntity): Long
     suspend fun recordInstallment(
         debtId: Long,
-        paymentAmount: Double,
+        paymentAmountE4: Long,
         paidAtEpochMillis: Long,
         note: String
     )
@@ -117,7 +117,7 @@ interface FinanceRepository {
     fun observeAllTransfers(): Flow<List<WalletTransferEntity>>
     suspend fun saveWallet(
         wallet: WalletEntity,
-        initialBalancesByCurrency: Map<String, Double>
+        initialBalancesE4ByCurrency: Map<String, Long>
     ): Long
     suspend fun deleteWallet(walletId: Long)
     suspend fun saveTransfer(transfer: WalletTransferEntity): Long

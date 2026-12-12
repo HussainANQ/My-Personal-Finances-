@@ -1,5 +1,6 @@
 package com.example.feature.wallets
 
+import com.example.core.money.Money
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -164,8 +165,8 @@ fun WalletTransferScreen(
     val sourceWalletWithBalance = selectedWalletId?.let { uiState.walletsById[it] }
         ?: uiState.wallets.firstOrNull()
     val sourceWallet = sourceWalletWithBalance?.wallet
-    val sourceRawBalance = sourceWalletWithBalance?.balanceFor(effectiveCurrency) ?: 0.0
-    val sourceBalance = sourceRawBalance.coerceAtLeast(0.0)
+    val sourceRawBalance = sourceWalletWithBalance?.balanceE4For(effectiveCurrency) ?: 0L
+    val sourceBalance = sourceRawBalance.coerceAtLeast(0L)
 
     val destinationCandidates = remember(uiState.wallets, sourceWallet) {
         if (sourceWallet == null) {
@@ -198,19 +199,19 @@ fun WalletTransferScreen(
 
     LaunchedEffect(movementType, sourceBalance, effectiveCurrency, prefs.decimalPlaces) {
         if (movementType != WalletMovementType.RECEIVE && amountText.isNotBlank()) {
-            val currentVal = amountText.replace(",", "").toDoubleOrNull() ?: 0.0
+            val currentVal = Money.parseOrZero(amountText)
             if (currentVal > sourceBalance) {
                 val clamped = InputLimits.sanitizeClampedAmountInput(
                     rawInput = amountText,
                     decimalPlaces = prefs.decimalPlaces,
-                    maxAmount = sourceBalance
+                    maxAmountE4 = sourceBalance
                 )
                 amountText = clamped
-                val clampedNum = clamped.replace(",", "").toDoubleOrNull() ?: 0.0
+                val clampedNum = Money.parseOrZero(clamped)
                 val rateNum = rateText.replace(",", "").toDoubleOrNull() ?: 0.0
-                if (movementType == WalletMovementType.EXCHANGE && clampedNum > 0.0 && rateNum > 0.0) {
+                if (movementType == WalletMovementType.EXCHANGE && clampedNum > 0L && rateNum > 0.0) {
                     targetAmountText = LocaleNumberFormatter.formatRawEditableAmount(
-                        clampedNum * rateNum,
+                        Money.convert(clampedNum, rateNum) ?: 0L,
                         prefs.decimalPlaces
                     )
                 }
@@ -268,15 +269,15 @@ fun WalletTransferScreen(
         WalletMovementType.EXCHANGE -> Icons.Rounded.CurrencyExchange
     }
     val isOutgoing = movementType != WalletMovementType.RECEIVE
-    val isOutgoingBlocked = isOutgoing && sourceBalance <= 0.0
+    val isOutgoingBlocked = isOutgoing && sourceBalance <= 0L
     val showTransactionId = (sourceWallet != null && sourceWallet.walletType != WalletType.CASH) ||
         ((movementType == WalletMovementType.TRANSFER || movementType == WalletMovementType.EXCHANGE) &&
             destWallet != null &&
             destWallet.walletType != WalletType.CASH)
 
-    val parsedAmount = amountText.replace(",", "").toDoubleOrNull() ?: 0.0
+    val parsedAmountE4 = Money.parseOrZero(amountText)
     val parsedRate = rateText.replace(",", "").toDoubleOrNull() ?: 0.0
-    val parsedTargetAmount = targetAmountText.replace(",", "").toDoubleOrNull() ?: 0.0
+    val parsedTargetAmountE4 = Money.parseOrZero(targetAmountText)
 
     Column(
         modifier = modifier
@@ -355,7 +356,7 @@ fun WalletTransferScreen(
                             )
                             SymbolAwareText(
                                 text = LocaleNumberFormatter.formatCurrency(
-                                    amount = sourceRawBalance,
+                                    amountE4 = sourceRawBalance,
                                     currencyIso = effectiveCurrency,
                                     preferences = prefs
                                 ),
@@ -370,12 +371,12 @@ fun WalletTransferScreen(
                     amountText = amountText,
                     onAmountChange = { updated ->
                         amountText = updated
-                        val newAmt = updated.replace(",", "").toDoubleOrNull() ?: 0.0
+                        val newAmt = Money.parseOrZero(updated)
                         val currentRate = rateText.replace(",", "").toDoubleOrNull() ?: 0.0
                         if (movementType == WalletMovementType.EXCHANGE && currentRate > 0.0) {
-                            targetAmountText = if (newAmt > 0.0) {
+                            targetAmountText = if (newAmt > 0L) {
                                 LocaleNumberFormatter.formatRawEditableAmount(
-                                    newAmt * currentRate,
+                                    Money.convert(newAmt, currentRate) ?: 0L,
                                     prefs.decimalPlaces
                                 )
                             } else {
@@ -397,12 +398,12 @@ fun WalletTransferScreen(
                     preferences = prefs,
                     accentColor = accentColor,
                     required = true,
-                    maxAmount = if (isOutgoing) sourceBalance else null,
+                    maxAmountE4 = if (isOutgoing) sourceBalance else null,
                     amountEnabled = !isOutgoingBlocked && sourceWallet != null,
                     amountHelperText = if (isOutgoing) {
                         "${strings.maxAllowedLabel}: ${
                             LocaleNumberFormatter.formatCurrency(
-                                amount = sourceBalance,
+                                amountE4 = sourceBalance,
                                 currencyIso = effectiveCurrency,
                                 preferences = prefs
                             )
@@ -440,10 +441,10 @@ fun WalletTransferScreen(
                                     if (currentRate > 0.0) {
                                         val invertedRate = 1.0 / currentRate
                                         rateText = LocaleNumberFormatter.formatExchangeRateEditable(invertedRate)
-                                        val curAmt = amountText.replace(",", "").toDoubleOrNull() ?: 0.0
-                                        if (curAmt > 0.0) {
+                                        val curAmt = Money.parseOrZero(amountText)
+                                        if (curAmt > 0L) {
                                             targetAmountText = LocaleNumberFormatter.formatRawEditableAmount(
-                                                curAmt * invertedRate,
+                                                Money.convert(curAmt, invertedRate) ?: 0L,
                                                 prefs.decimalPlaces
                                             )
                                         }
@@ -471,10 +472,10 @@ fun WalletTransferScreen(
                                     val sanitizedRate = LocaleNumberFormatter.sanitizeExchangeRateInput(raw)
                                     rateText = sanitizedRate
                                     val newRate = sanitizedRate.toDoubleOrNull() ?: 0.0
-                                    val curAmt = amountText.replace(",", "").toDoubleOrNull() ?: 0.0
-                                    if (curAmt > 0.0 && newRate > 0.0) {
+                                    val curAmt = Money.parseOrZero(amountText)
+                                    if (curAmt > 0L && newRate > 0.0) {
                                         targetAmountText = LocaleNumberFormatter.formatRawEditableAmount(
-                                            curAmt * newRate,
+                                            Money.convert(curAmt, newRate) ?: 0L,
                                             prefs.decimalPlaces
                                         )
                                     }
@@ -504,11 +505,11 @@ fun WalletTransferScreen(
                             value = targetAmountText,
                             onValueChange = { updatedTarget ->
                                 targetAmountText = updatedTarget
-                                val newTarget = updatedTarget.replace(",", "").toDoubleOrNull() ?: 0.0
-                                val curAmt = amountText.replace(",", "").toDoubleOrNull() ?: 0.0
-                                if (curAmt > 0.0 && newTarget > 0.0) {
+                                val newTarget = Money.parseOrZero(updatedTarget)
+                                val curAmt = Money.parseOrZero(amountText)
+                                if (curAmt > 0L && newTarget > 0L) {
                                     rateText = LocaleNumberFormatter.formatExchangeRateEditable(
-                                        newTarget / curAmt
+                                        Money.ratio(newTarget, curAmt)
                                     )
                                 }
                                 validationError = null
@@ -570,7 +571,7 @@ fun WalletTransferScreen(
                         uiState.wallets.forEach { wb ->
                             val selected = sourceWallet?.id == wb.wallet.id
                             val formattedBal = LocaleNumberFormatter.formatCurrency(
-                                amount = wb.balanceFor(effectiveCurrency),
+                                amountE4 = wb.balanceE4For(effectiveCurrency),
                                 currencyIso = effectiveCurrency,
                                 preferences = prefs
                             )
@@ -610,7 +611,7 @@ fun WalletTransferScreen(
                             destinationCandidates.forEach { wb ->
                                 val selected = destinationWalletId == wb.wallet.id
                                 val formattedDestBal = LocaleNumberFormatter.formatCurrency(
-                                    amount = wb.balanceFor(effectiveCurrency),
+                                    amountE4 = wb.balanceE4For(effectiveCurrency),
                                     currencyIso = effectiveCurrency,
                                     preferences = prefs
                                 )
@@ -651,10 +652,10 @@ fun WalletTransferScreen(
                             ) {
                                 SymbolAwareText(
                                     text = LocaleNumberFormatter.formatCurrency(
-                                        amount = -parsedAmount,
+                                        amountE4 = -parsedAmountE4,
                                         currencyIso = effectiveCurrency,
                                         preferences = prefs,
-                                        showSign = parsedAmount > 0.0
+                                        showSign = parsedAmountE4 > 0L
                                     ),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = neuColors.coral
@@ -667,10 +668,10 @@ fun WalletTransferScreen(
                                 )
                                 SymbolAwareText(
                                     text = LocaleNumberFormatter.formatCurrency(
-                                        amount = parsedTargetAmount,
+                                        amountE4 = parsedTargetAmountE4,
                                         currencyIso = effectiveTargetCurrency,
                                         preferences = prefs,
-                                        showSign = parsedTargetAmount > 0.0
+                                        showSign = parsedTargetAmountE4 > 0L
                                     ),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = neuColors.emerald
@@ -712,7 +713,7 @@ fun WalletTransferScreen(
                                 destinationCandidates.forEach { wb ->
                                     val selected = destinationWalletId == wb.wallet.id
                                     val formattedDestBal = LocaleNumberFormatter.formatCurrency(
-                                        amount = wb.balanceFor(effectiveTargetCurrency),
+                                        amountE4 = wb.balanceE4For(effectiveTargetCurrency),
                                         currencyIso = effectiveTargetCurrency,
                                         preferences = prefs
                                     )
@@ -867,13 +868,13 @@ fun WalletTransferScreen(
                     saveTestTag = "save_transfer_button",
                     modifier = Modifier.widthIn(max = adaptiveFormMaxWidth(widthBucket)),
                     onSave = {
-                        val amount = amountText.replace(",", "").toDoubleOrNull() ?: 0.0
+                        val amountE4 = Money.parseOrZero(amountText)
                         val rate = rateText.replace(",", "").toDoubleOrNull() ?: 0.0
-                        val targetAmount = targetAmountText.replace(",", "").toDoubleOrNull() ?: 0.0
+                        val targetAmountE4 = Money.parseOrZero(targetAmountText)
                         val targetWallet = sourceWallet
                         when {
                             targetWallet == null -> validationError = strings.validationRequiredError
-                            amount <= 0.0 -> validationError = strings.validationPositiveAmountError
+                            amountE4 <= 0L -> validationError = strings.validationPositiveAmountError
                             movementType == WalletMovementType.TRANSFER &&
                                 (destinationWalletId == null || destinationWalletId == targetWallet.id) -> {
                                 validationError = strings.transferDifferentWalletError
@@ -883,10 +884,10 @@ fun WalletTransferScreen(
                                 validationError = strings.exchange.differentCurrenciesError
                             }
                             movementType == WalletMovementType.EXCHANGE &&
-                                (rate <= 0.0 || targetAmount <= 0.0) -> {
+                                (rate <= 0.0 || targetAmountE4 <= 0L) -> {
                                 validationError = strings.exchange.positiveExchangeRateError
                             }
-                            movementType != WalletMovementType.RECEIVE && amount > sourceBalance + 1e-4 -> {
+                            movementType != WalletMovementType.RECEIVE && amountE4 > sourceBalance -> {
                                 validationError = strings.insufficientWalletBalanceError
                             }
                             movementType == WalletMovementType.SEND &&
@@ -906,17 +907,17 @@ fun WalletTransferScreen(
                                             else -> null
                                         },
                                         movementType = movementType,
-                                        amount = amount,
+                                        amountE4 = amountE4,
                                         currencyIso = effectiveCurrency,
                                         targetCurrencyIso = if (movementType == WalletMovementType.EXCHANGE) {
                                             effectiveTargetCurrency
                                         } else {
                                             ""
                                         },
-                                        targetAmount = if (movementType == WalletMovementType.EXCHANGE) {
-                                            targetAmount
+                                        targetAmountE4 = if (movementType == WalletMovementType.EXCHANGE) {
+                                            targetAmountE4
                                         } else {
-                                            0.0
+                                            0L
                                         },
                                         exchangeRate = if (movementType == WalletMovementType.EXCHANGE) {
                                             rate

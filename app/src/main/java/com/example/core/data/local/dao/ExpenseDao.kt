@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
  */
 data class CategoryTotalTuple(
     val categoryId: Long,
-    val totalAmount: Double
+    val totalAmountE4: Long
 )
 
 /**
@@ -59,11 +59,11 @@ interface ExpenseDao {
 
     @Query(
         """
-        SELECT category_id AS categoryId, SUM(amount) AS totalAmount
+        SELECT category_id AS categoryId, SUM(amount_e4) AS totalAmountE4
         FROM expenses
         WHERE is_deleted = 0
         GROUP BY category_id
-        ORDER BY totalAmount DESC
+        ORDER BY totalAmountE4 DESC
         """
     )
     fun observeTopCategories(): Flow<List<CategoryTotalTuple>>

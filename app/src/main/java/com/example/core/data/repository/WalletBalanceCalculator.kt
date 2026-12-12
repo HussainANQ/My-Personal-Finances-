@@ -13,16 +13,16 @@ import com.example.core.data.local.entity.WalletTransferEntity
  */
 data class WalletWithBalance(
     val wallet: WalletEntity,
-    val initialBalancesByCurrency: Map<String, Double>,
-    val balancesByCurrency: Map<String, Double>,
-    val totalInByCurrency: Map<String, Double>,
-    val totalOutByCurrency: Map<String, Double>
+    val initialBalancesE4ByCurrency: Map<String, Long>,
+    val balancesE4ByCurrency: Map<String, Long>,
+    val totalInE4ByCurrency: Map<String, Long>,
+    val totalOutE4ByCurrency: Map<String, Long>
 ) {
-    fun balanceFor(currencyIso: String): Double =
-        balancesByCurrency[currencyIso.trim().uppercase()] ?: 0.0
+    fun balanceE4For(currencyIso: String): Long =
+        balancesE4ByCurrency[currencyIso.trim().uppercase()] ?: 0L
 
-    fun initialBalanceFor(currencyIso: String): Double =
-        initialBalancesByCurrency[currencyIso.trim().uppercase()] ?: 0.0
+    fun initialBalanceE4For(currencyIso: String): Long =
+        initialBalancesE4ByCurrency[currencyIso.trim().uppercase()] ?: 0L
 }
 
 /**
@@ -41,7 +41,7 @@ object WalletBalanceCalculator {
     ): WalletWithBalance {
         val ownInitial = walletBalances
             .filter { it.walletId == wallet.id }
-            .associate { it.currencyIso.trim().uppercase() to it.initialBalance }
+            .associate { it.currencyIso.trim().uppercase() to it.initialBalanceE4 }
 
         val walletIncomes = incomes.filter { it.walletId == wallet.id }
         val walletExpenses = activeExpenses.filter { it.walletId == wallet.id }
@@ -73,30 +73,30 @@ object WalletBalanceCalculator {
                 sentOrOutTransfers.map { it.currencyIso.trim().uppercase() }
             ).filter { it.isNotBlank() }.distinct()
 
-        val initialMap = mutableMapOf<String, Double>()
-        val inMap = mutableMapOf<String, Double>()
-        val outMap = mutableMapOf<String, Double>()
-        val balanceMap = mutableMapOf<String, Double>()
+        val initialMap = mutableMapOf<String, Long>()
+        val inMap = mutableMapOf<String, Long>()
+        val outMap = mutableMapOf<String, Long>()
+        val balanceMap = mutableMapOf<String, Long>()
 
         allCurrencyIsos.forEach { iso ->
-            val initVal = ownInitial[iso] ?: 0.0
+            val initVal = ownInitial[iso] ?: 0L
             val incVal = walletIncomes
                 .filter { it.currencyIso.equals(iso, ignoreCase = true) }
-                .sumOf { it.amount }
+                .sumOf { it.amountE4 }
             val trInVal = receivedOrInTransfers.sumOf { tr ->
                 when (tr.movementType) {
                     WalletMovementType.EXCHANGE ->
-                        if (tr.targetCurrencyIso.equals(iso, ignoreCase = true)) tr.targetAmount else 0.0
+                        if (tr.targetCurrencyIso.equals(iso, ignoreCase = true)) tr.targetAmountE4 else 0L
                     else ->
-                        if (tr.currencyIso.equals(iso, ignoreCase = true)) tr.amount else 0.0
+                        if (tr.currencyIso.equals(iso, ignoreCase = true)) tr.amountE4 else 0L
                 }
             }
             val expVal = walletExpenses
                 .filter { it.currencyIso.equals(iso, ignoreCase = true) }
-                .sumOf { it.amount }
+                .sumOf { it.amountE4 }
             val trOutVal = sentOrOutTransfers
                 .filter { it.currencyIso.equals(iso, ignoreCase = true) }
-                .sumOf { it.amount }
+                .sumOf { it.amountE4 }
 
             val totalIn = incVal + trInVal
             val totalOut = expVal + trOutVal
@@ -108,10 +108,10 @@ object WalletBalanceCalculator {
 
         return WalletWithBalance(
             wallet = wallet,
-            initialBalancesByCurrency = initialMap,
-            balancesByCurrency = balanceMap,
-            totalInByCurrency = inMap,
-            totalOutByCurrency = outMap
+            initialBalancesE4ByCurrency = initialMap,
+            balancesE4ByCurrency = balanceMap,
+            totalInE4ByCurrency = inMap,
+            totalOutE4ByCurrency = outMap
         )
     }
 
@@ -135,7 +135,7 @@ object WalletBalanceCalculator {
 
     /**
      * Computes net available cash per currency ISO across all wallets and ledger entries:
-     * `sum(walletBalances.initialBalance) + sum(incomes) + sum(RECEIVE) + sum(EXCHANGE in)
+     * `sum(walletBalances.initialBalanceE4) + sum(incomes) + sum(RECEIVE) + sum(EXCHANGE in)
      *  - sum(activeExpenses) - sum(SEND) - sum(EXCHANGE out)`.
      * Internal same-currency wallet-to-wallet [WalletMovementType.TRANSFER] entries net to 0.
      */
@@ -144,34 +144,34 @@ object WalletBalanceCalculator {
         incomes: List<IncomeEntity>,
         activeExpenses: List<ExpenseEntity>,
         transfers: List<WalletTransferEntity>
-    ): Map<String, Double> {
-        val cashMap = mutableMapOf<String, Double>()
+    ): Map<String, Long> {
+        val cashMap = mutableMapOf<String, Long>()
         incomes.forEach { income ->
             val iso = income.currencyIso.trim().uppercase()
-            if (iso.isNotBlank()) cashMap[iso] = (cashMap[iso] ?: 0.0) + income.amount
+            if (iso.isNotBlank()) cashMap[iso] = (cashMap[iso] ?: 0L) + income.amountE4
         }
         activeExpenses.forEach { expense ->
             val iso = expense.currencyIso.trim().uppercase()
-            if (iso.isNotBlank()) cashMap[iso] = (cashMap[iso] ?: 0.0) - expense.amount
+            if (iso.isNotBlank()) cashMap[iso] = (cashMap[iso] ?: 0L) - expense.amountE4
         }
         walletBalances.forEach { bal ->
             val iso = bal.currencyIso.trim().uppercase()
-            if (iso.isNotBlank()) cashMap[iso] = (cashMap[iso] ?: 0.0) + bal.initialBalance
+            if (iso.isNotBlank()) cashMap[iso] = (cashMap[iso] ?: 0L) + bal.initialBalanceE4
         }
         transfers.forEach { transfer ->
             val iso = transfer.currencyIso.trim().uppercase()
             if (iso.isNotBlank()) {
                 when (transfer.movementType) {
                     WalletMovementType.RECEIVE ->
-                        cashMap[iso] = (cashMap[iso] ?: 0.0) + transfer.amount
+                        cashMap[iso] = (cashMap[iso] ?: 0L) + transfer.amountE4
                     WalletMovementType.SEND ->
-                        cashMap[iso] = (cashMap[iso] ?: 0.0) - transfer.amount
+                        cashMap[iso] = (cashMap[iso] ?: 0L) - transfer.amountE4
                     WalletMovementType.TRANSFER -> Unit
                     WalletMovementType.EXCHANGE -> {
-                        cashMap[iso] = (cashMap[iso] ?: 0.0) - transfer.amount
+                        cashMap[iso] = (cashMap[iso] ?: 0L) - transfer.amountE4
                         val targetIso = transfer.targetCurrencyIso.trim().uppercase()
                         if (targetIso.isNotBlank()) {
-                            cashMap[targetIso] = (cashMap[targetIso] ?: 0.0) + transfer.targetAmount
+                            cashMap[targetIso] = (cashMap[targetIso] ?: 0L) + transfer.targetAmountE4
                         }
                     }
                 }

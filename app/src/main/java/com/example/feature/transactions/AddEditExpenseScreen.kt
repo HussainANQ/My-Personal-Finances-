@@ -1,5 +1,6 @@
 package com.example.feature.transactions
 
+import com.example.core.money.Money
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -126,7 +127,7 @@ fun AddEditExpenseScreen(
         if (!initialized && existingExpense != null) {
             title = existingExpense.title
             amountText = LocaleNumberFormatter.formatRawEditableAmount(
-                existingExpense.amount,
+                existingExpense.amountE4,
                 prefs.decimalPlaces
             )
             currencyIso = existingExpense.currencyIso
@@ -223,25 +224,25 @@ fun AddEditExpenseScreen(
             existingExpense.walletId == selectedWalletWithBalance.wallet.id &&
             existingExpense.currencyIso.equals(effectiveCurrency, ignoreCase = true)
         ) {
-            existingExpense.amount
+            existingExpense.amountE4
         } else {
-            0.0
+            0L
         }
-        selectedWalletWithBalance.balanceFor(effectiveCurrency) + creditBackWallet
+        selectedWalletWithBalance.balanceE4For(effectiveCurrency) + creditBackWallet
     } else {
-        0.0
+        0L
     }
-    val hasZeroOrNegativeBalance = availableBalance <= 0.0
-    val maxAllowedBalance = availableBalance.coerceAtLeast(0.0)
+    val hasZeroOrNegativeBalance = availableBalance <= 0L
+    val maxAllowedBalance = availableBalance.coerceAtLeast(0L)
     LaunchedEffect(maxAllowedBalance, prefs.decimalPlaces) {
         if (amountText.isNotBlank()) {
-            val entered = amountText.replace(",", "").toDoubleOrNull() ?: 0.0
+            val entered = Money.parseOrZero(amountText)
             if (entered > maxAllowedBalance) {
-                amountText = if (maxAllowedBalance > 0.0) {
+                amountText = if (maxAllowedBalance > 0L) {
                     InputLimits.sanitizeClampedAmountInput(
                         rawInput = amountText,
                         decimalPlaces = prefs.decimalPlaces,
-                        maxAmount = maxAllowedBalance
+                        maxAmountE4 = maxAllowedBalance
                     )
                 } else {
                     ""
@@ -311,7 +312,7 @@ fun AddEditExpenseScreen(
                             }
                             SymbolAwareText(
                                 text = LocaleNumberFormatter.formatCurrency(
-                                    amount = availableBalance,
+                                    amountE4 = availableBalance,
                                     currencyIso = effectiveCurrency,
                                     preferences = prefs
                                 ),
@@ -354,11 +355,11 @@ fun AddEditExpenseScreen(
                     },
                     preferences = prefs,
                     required = true,
-                    maxAmount = maxAllowedBalance,
+                    maxAmountE4 = maxAllowedBalance,
                     amountEnabled = !hasZeroOrNegativeBalance,
                     amountHelperText = "${strings.maxAllowedLabel}: ${
                         LocaleNumberFormatter.formatCurrency(
-                            amount = maxAllowedBalance,
+                            amountE4 = maxAllowedBalance,
                             currencyIso = effectiveCurrency,
                             preferences = prefs
                         )
@@ -600,7 +601,7 @@ fun AddEditExpenseScreen(
                     saveTestTag = "save_expense_button",
                     modifier = Modifier.widthIn(max = adaptiveFormMaxWidth(widthBucket)),
                     onSave = {
-                        val amount = amountText.replace(",", "").toDoubleOrNull() ?: 0.0
+                        val amountE4 = Money.parseOrZero(amountText)
                         when {
                             allExpenseWallets.isEmpty() -> {
                                 validationError = strings.createWalletFirstHint
@@ -614,10 +615,10 @@ fun AddEditExpenseScreen(
                             title.isBlank() -> {
                                 validationError = strings.validationRequiredError
                             }
-                            amount <= 0.0 -> {
+                            amountE4 <= 0L -> {
                                 validationError = strings.validationPositiveAmountError
                             }
-                            amount > maxAllowedBalance + 1e-4 -> {
+                            amountE4 > maxAllowedBalance -> {
                                 validationError = strings.exceedsBalanceError
                             }
                             else -> {
@@ -625,7 +626,7 @@ fun AddEditExpenseScreen(
                                     TransactionsUiEvent.SaveExpense(
                                         id = expenseId ?: 0L,
                                         title = title,
-                                        amount = amount,
+                                        amountE4 = amountE4,
                                         currencyIso = effectiveCurrency,
                                         categoryId = selectedCategoryId,
                                         subcategoryId = selectedSubcategoryId,

@@ -10,7 +10,7 @@ import androidx.room.PrimaryKey
  *
  * 1. Input Data:
  *    Receives user-entered income attributes from the Add/Edit Income form via [IncomeViewModel]
- *    and [FinanceRepository]: [title], [amount], [currencyIso], [sourceName], [isRecurring],
+ *    and [FinanceRepository]: [title], [amountE4], [currencyIso], [sourceName], [isRecurring],
  *    [frequency], [dateEpochMillis], and optional [notes].
  * 2. Processing & Transformation:
  *    Room maps each Kotlin property to typed columns in the `incomes` SQLite table, indexing
@@ -39,8 +39,9 @@ data class IncomeEntity(
     @ColumnInfo(name = "title")
     val title: String,
 
-    @ColumnInfo(name = "amount")
-    val amount: Double,
+    /** Amount in internal units (1/10,000 of the currency unit); see [com.example.core.money.Money]. */
+    @ColumnInfo(name = "amount_e4")
+    val amountE4: Long,
 
     @ColumnInfo(name = "currency_iso")
     val currencyIso: String = "SAR",

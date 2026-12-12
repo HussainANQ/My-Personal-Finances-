@@ -51,12 +51,16 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.example.core.money.Money
 
 class ExampleUnitTest {
+
+    /** Converts a literal such as `12345.67` into exact internal units for assertions and fixtures. */
+    private fun money(value: Double): Long = Money.parse(value.toString())!!
     @Test
     fun latinDigitsWithDotDecimalAndCommaSeparatorInArabicModeUsesNewSaudiRiyalSymbol() {
         val leftFormatted = LocaleNumberFormatter.formatCurrency(
-            amount = 12345.67,
+            amountE4 = money(12345.67),
             currencyIso = "SAR",
             language = AppLanguage.ARABIC,
             digitStyle = DigitStyle.LATIN,
@@ -65,7 +69,7 @@ class ExampleUnitTest {
         assertEquals("\u2066$SAUDI_RIYAL_UNICODE 12,345.67\u2069", leftFormatted)
 
         val rightFormatted = LocaleNumberFormatter.formatCurrency(
-            amount = 12345.67,
+            amountE4 = money(12345.67),
             currencyIso = "SAR",
             language = AppLanguage.ARABIC,
             digitStyle = DigitStyle.LATIN,
@@ -78,7 +82,7 @@ class ExampleUnitTest {
     @Test
     fun arabicIndicDigitsWhenToggledInArabicMode() {
         val formatted = LocaleNumberFormatter.formatCurrency(
-            amount = 1234.5,
+            amountE4 = money(1234.5),
             currencyIso = "SAR",
             language = AppLanguage.ARABIC,
             digitStyle = DigitStyle.LOCALE_ARABIC,
@@ -92,7 +96,7 @@ class ExampleUnitTest {
         assertEquals(
             "\u2066$ 1,235\u2069",
             LocaleNumberFormatter.formatCurrency(
-                amount = 1234.567,
+                amountE4 = money(1234.567),
                 currencyIso = "USD",
                 language = AppLanguage.ENGLISH,
                 digitStyle = DigitStyle.LATIN,
@@ -102,7 +106,7 @@ class ExampleUnitTest {
         assertEquals(
             "\u2066$ 1,234.6\u2069",
             LocaleNumberFormatter.formatCurrency(
-                amount = 1234.567,
+                amountE4 = money(1234.567),
                 currencyIso = "USD",
                 language = AppLanguage.ENGLISH,
                 digitStyle = DigitStyle.LATIN,
@@ -112,7 +116,7 @@ class ExampleUnitTest {
         assertEquals(
             "\u2066$ 1,234.57\u2069",
             LocaleNumberFormatter.formatCurrency(
-                amount = 1234.567,
+                amountE4 = money(1234.567),
                 currencyIso = "USD",
                 language = AppLanguage.ENGLISH,
                 digitStyle = DigitStyle.LATIN,
@@ -134,13 +138,13 @@ class ExampleUnitTest {
         val englishPrefs = arabicPrefs.copy(language = AppLanguage.ENGLISH)
 
         val formattedAr = LocaleNumberFormatter.formatCurrency(
-            amount = -2500.75,
+            amountE4 = money(-2500.75),
             currencyIso = "USD",
             preferences = arabicPrefs,
             showSign = true
         )
         val formattedEn = LocaleNumberFormatter.formatCurrency(
-            amount = -2500.75,
+            amountE4 = money(-2500.75),
             currencyIso = "USD",
             preferences = englishPrefs,
             showSign = true
@@ -158,7 +162,7 @@ class ExampleUnitTest {
         )
         assertEquals(
             "\u2066+$ 1,234.50\u2069",
-            LocaleNumberFormatter.formatCurrency(1234.5, "USD", positiveLeftPrefs, showSign = true)
+            LocaleNumberFormatter.formatCurrency(money(1234.5), "USD", positiveLeftPrefs, showSign = true)
         )
     }
 
@@ -166,9 +170,9 @@ class ExampleUnitTest {
     fun amountSanitizationAndDateTimeMergingWorkCorrectly() {
         assertEquals("1234.56", LocaleNumberFormatter.sanitizeAmountInput("١,٢٣٤.٥٦٧٨", decimalPlaces = 2))
         assertEquals("1234", LocaleNumberFormatter.sanitizeAmountInput("١,٢٣٤.٥٦", decimalPlaces = 0))
-        assertEquals("1250", LocaleNumberFormatter.formatRawEditableAmount(1250.4, decimalPlaces = 0))
-        assertEquals("1250.4", LocaleNumberFormatter.formatRawEditableAmount(1250.4, decimalPlaces = 1))
-        assertEquals("1250.40", LocaleNumberFormatter.formatRawEditableAmount(1250.4, decimalPlaces = 2))
+        assertEquals("1250", LocaleNumberFormatter.formatRawEditableAmount(money(1250.4), decimalPlaces = 0))
+        assertEquals("1250.4", LocaleNumberFormatter.formatRawEditableAmount(money(1250.4), decimalPlaces = 1))
+        assertEquals("1250.40", LocaleNumberFormatter.formatRawEditableAmount(money(1250.4), decimalPlaces = 2))
 
         val base = Calendar.getInstance().apply {
             set(2026, Calendar.MAY, 10, 14, 35, 0)
@@ -341,13 +345,13 @@ class ExampleUnitTest {
     @Test
     fun dashboardSummaryComputesPerCurrencySummariesAndSecondaryNetWorthAccurately() = runTest {
         val incomes = listOf(
-            IncomeEntity(id = 1, title = "Salary", amount = 5000.0, currencyIso = "SAR", sourceName = "Work", isRecurring = true, frequency = IncomeFrequency.MONTHLY, dateEpochMillis = 1_500L),
-            IncomeEntity(id = 2, title = "Prior Bonus", amount = 1000.0, currencyIso = "SAR", sourceName = "Bonus", isRecurring = false, frequency = IncomeFrequency.ONE_TIME, dateEpochMillis = 500L),
-            IncomeEntity(id = 3, title = "Consulting", amount = 800.0, currencyIso = "USD", sourceName = "Client", isRecurring = false, frequency = IncomeFrequency.ONE_TIME, dateEpochMillis = 1_600L)
+            IncomeEntity(id = 1, title = "Salary", amountE4 = money(5000.0), currencyIso = "SAR", sourceName = "Work", isRecurring = true, frequency = IncomeFrequency.MONTHLY, dateEpochMillis = 1_500L),
+            IncomeEntity(id = 2, title = "Prior Bonus", amountE4 = money(1000.0), currencyIso = "SAR", sourceName = "Bonus", isRecurring = false, frequency = IncomeFrequency.ONE_TIME, dateEpochMillis = 500L),
+            IncomeEntity(id = 3, title = "Consulting", amountE4 = money(800.0), currencyIso = "USD", sourceName = "Client", isRecurring = false, frequency = IncomeFrequency.ONE_TIME, dateEpochMillis = 1_600L)
         )
         val expenses = listOf(
-            ExpenseEntity(id = 1, title = "Rent", amount = 1500.0, currencyIso = "SAR", categoryId = 1, subcategoryId = 10, dateEpochMillis = 1_700L),
-            ExpenseEntity(id = 2, title = "Software", amount = 150.0, currencyIso = "USD", categoryId = 1, dateEpochMillis = 1_800L)
+            ExpenseEntity(id = 1, title = "Rent", amountE4 = money(1500.0), currencyIso = "SAR", categoryId = 1, subcategoryId = 10, dateEpochMillis = 1_700L),
+            ExpenseEntity(id = 2, title = "Software", amountE4 = money(150.0), currencyIso = "USD", categoryId = 1, dateEpochMillis = 1_800L)
         )
         val debts = listOf(
             DebtWithInstallments(
@@ -355,8 +359,8 @@ class ExampleUnitTest {
                     id = 1,
                     counterpartyName = "Omar",
                     type = DebtType.DEBT_OWED,
-                    principalAmount = 500.0,
-                    remainingAmount = 300.0,
+                    principalAmountE4 = money(500.0),
+                    remainingAmountE4 = money(300.0),
                     currencyIso = "SAR",
                     dueDateEpochMillis = 5_000L
                 ),
@@ -367,8 +371,8 @@ class ExampleUnitTest {
                     id = 2,
                     counterpartyName = "Sara",
                     type = DebtType.LOAN_RECEIVABLE,
-                    principalAmount = 200.0,
-                    remainingAmount = 200.0,
+                    principalAmountE4 = money(200.0),
+                    remainingAmountE4 = money(200.0),
                     currencyIso = "USD",
                     dueDateEpochMillis = 6_000L
                 ),
@@ -398,18 +402,18 @@ class ExampleUnitTest {
         ).first()
 
         assertEquals(listOf("SAR", "USD"), summary.availableCurrencyIsos)
-        assertEquals(4200.0, summary.netWorth, 0.001)
-        assertEquals(3500.0, summary.monthlyCashFlow, 0.001)
+        assertEquals(money(4200.0), summary.netWorthE4)
+        assertEquals(money(3500.0), summary.monthlyCashFlowE4)
         assertEquals(300.0 / 6000.0, summary.debtToIncomeRatio, 0.0001)
         assertEquals("Rent", summary.subcategoriesById[10L]?.nameEn)
 
         val usdSummary = summary.currencySummaries.getValue("USD")
-        assertEquals(800.0, usdSummary.periodIncome, 0.001)
-        assertEquals(150.0, usdSummary.periodExpenses, 0.001)
-        assertEquals(650.0, usdSummary.periodCashFlow, 0.001)
-        assertEquals(200.0, usdSummary.totalLoansReceivable, 0.001)
-        assertEquals(850.0, usdSummary.netWorth, 0.001)
-        assertEquals(850.0, summary.secondaryCurrencyBalances.getValue("USD"), 0.001)
+        assertEquals(money(800.0), usdSummary.periodIncomeE4)
+        assertEquals(money(150.0), usdSummary.periodExpensesE4)
+        assertEquals(money(650.0), usdSummary.periodCashFlowE4)
+        assertEquals(money(200.0), usdSummary.totalLoansReceivableE4)
+        assertEquals(money(850.0), usdSummary.netWorthE4)
+        assertEquals(money(850.0), summary.secondaryCurrencyBalancesE4.getValue("USD"))
     }
 
     @Test
@@ -422,9 +426,9 @@ class ExampleUnitTest {
     fun inputLimitsEnforceCharacterAndBalanceBounds() {
         assertEquals(99, InputLimits.MAX_TITLE_OR_NAME_LENGTH)
         assertEquals(999, InputLimits.MAX_NOTES_LENGTH)
-        assertEquals("250.00", InputLimits.sanitizeClampedAmountInput("500.75", decimalPlaces = 2, maxAmount = 250.0))
-        assertEquals("250", InputLimits.sanitizeClampedAmountInput("500", decimalPlaces = 0, maxAmount = 250.0))
-        assertEquals("123.45", InputLimits.sanitizeClampedAmountInput("123.45", decimalPlaces = 2, maxAmount = 250.0))
+        assertEquals("250.00", InputLimits.sanitizeClampedAmountInput("500.75", decimalPlaces = 2, maxAmountE4 = money(250.0)))
+        assertEquals("250", InputLimits.sanitizeClampedAmountInput("500", decimalPlaces = 0, maxAmountE4 = money(250.0)))
+        assertEquals("123.45", InputLimits.sanitizeClampedAmountInput("123.45", decimalPlaces = 2, maxAmountE4 = money(250.0)))
     }
 
     @Test
@@ -448,15 +452,15 @@ class ExampleUnitTest {
             )
         )
         val walletBalances = listOf(
-            WalletBalanceEntity(walletId = 1L, currencyIso = "USD", initialBalance = 100.0),
-            WalletBalanceEntity(walletId = 2L, currencyIso = "USD", initialBalance = 200.0),
-            WalletBalanceEntity(walletId = 2L, currencyIso = "SAR", initialBalance = 1000.0)
+            WalletBalanceEntity(walletId = 1L, currencyIso = "USD", initialBalanceE4 = money(100.0)),
+            WalletBalanceEntity(walletId = 2L, currencyIso = "USD", initialBalanceE4 = money(200.0)),
+            WalletBalanceEntity(walletId = 2L, currencyIso = "SAR", initialBalanceE4 = money(1000.0))
         )
         val incomes = listOf(
             IncomeEntity(
                 id = 1L,
                 title = "Salary",
-                amount = 500.0,
+                amountE4 = money(500.0),
                 currencyIso = "USD",
                 walletId = 2L,
                 sourceName = "Work",
@@ -470,7 +474,7 @@ class ExampleUnitTest {
             ExpenseEntity(
                 id = 1L,
                 title = "Lunch",
-                amount = 25.0,
+                amountE4 = money(25.0),
                 currencyIso = "USD",
                 categoryId = 1L,
                 walletId = 1L,
@@ -479,7 +483,7 @@ class ExampleUnitTest {
             ExpenseEntity(
                 id = 2L,
                 title = "Groceries",
-                amount = 250.0,
+                amountE4 = money(250.0),
                 currencyIso = "SAR",
                 categoryId = 1L,
                 walletId = 2L,
@@ -492,7 +496,7 @@ class ExampleUnitTest {
                 id = 1L,
                 walletId = 2L,
                 movementType = WalletMovementType.RECEIVE,
-                amount = 150.0,
+                amountE4 = money(150.0),
                 currencyIso = "USD",
                 platformName = "Online Wallet",
                 counterpartyName = "Client",
@@ -503,7 +507,7 @@ class ExampleUnitTest {
                 id = 2L,
                 walletId = 2L,
                 movementType = WalletMovementType.SEND,
-                amount = 50.0,
+                amountE4 = money(50.0),
                 currencyIso = "USD",
                 platformName = "Online Wallet",
                 counterpartyName = "Vendor",
@@ -514,7 +518,7 @@ class ExampleUnitTest {
                 walletId = 2L,
                 destinationWalletId = 1L,
                 movementType = WalletMovementType.TRANSFER,
-                amount = 40.0,
+                amountE4 = money(40.0),
                 currencyIso = "USD",
                 platformName = "Bank Transfer",
                 dateEpochMillis = 1_750L
@@ -531,10 +535,10 @@ class ExampleUnitTest {
         ).associateBy { it.wallet.id }
 
         // Cash Pocket: 100 initial + 40 transfer in - 25 expense = 115 USD
-        assertEquals(115.0, calculated.getValue(1L).balanceFor("USD"), 0.001)
+        assertEquals(money(115.0), calculated.getValue(1L).balanceE4For("USD"))
         // Digital Card: 200 initial + 500 income + 150 receive - 50 send - 40 transfer out = 760 USD; and 1000 - 250 = 750 SAR
-        assertEquals(760.0, calculated.getValue(2L).balanceFor("USD"), 0.001)
-        assertEquals(750.0, calculated.getValue(2L).balanceFor("SAR"), 0.001)
+        assertEquals(money(760.0), calculated.getValue(2L).balanceE4For("USD"))
+        assertEquals(money(750.0), calculated.getValue(2L).balanceE4For("SAR"))
         assertEquals("TX-9001", incomes.first().transactionReferenceId)
         assertEquals("POS-441", expenses[1].transactionReferenceId)
         assertEquals("RCV-101", transfers.first().transactionReferenceId)
@@ -554,9 +558,9 @@ class ExampleUnitTest {
         ).first()
 
         assertEquals(2, summary.walletsCount)
-        assertEquals(875.0, summary.totalWalletBalances, 0.001)
-        assertEquals(875.0, summary.netWorth, 0.001)
-        assertEquals(750.0, summary.secondaryCurrencyBalances.getValue("SAR"), 0.001)
+        assertEquals(money(875.0), summary.totalWalletBalancesE4)
+        assertEquals(money(875.0), summary.netWorthE4)
+        assertEquals(money(750.0), summary.secondaryCurrencyBalancesE4.getValue("SAR"))
     }
 
     @Test
@@ -580,7 +584,7 @@ class ExampleUnitTest {
             )
         )
         val walletBalances = listOf(
-            WalletBalanceEntity(walletId = 1L, currencyIso = "USD", initialBalance = 1000.0)
+            WalletBalanceEntity(walletId = 1L, currencyIso = "USD", initialBalanceE4 = money(1000.0))
         )
         val transfers = listOf(
             // Same-wallet exchange: 200 USD -> 750 SAR inside Wallet 1
@@ -589,10 +593,10 @@ class ExampleUnitTest {
                 walletId = 1L,
                 destinationWalletId = null,
                 movementType = WalletMovementType.EXCHANGE,
-                amount = 200.0,
+                amountE4 = money(200.0),
                 currencyIso = "USD",
                 targetCurrencyIso = "SAR",
-                targetAmount = 750.0,
+                targetAmountE4 = money(750.0),
                 exchangeRate = 3.75,
                 platformName = "FX Desk",
                 dateEpochMillis = 1_500L
@@ -603,10 +607,10 @@ class ExampleUnitTest {
                 walletId = 1L,
                 destinationWalletId = 2L,
                 movementType = WalletMovementType.EXCHANGE,
-                amount = 100.0,
+                amountE4 = money(100.0),
                 currencyIso = "USD",
                 targetCurrencyIso = "EUR",
-                targetAmount = 92.0,
+                targetAmountE4 = money(92.0),
                 exchangeRate = 0.92,
                 platformName = "Travel Conversion",
                 dateEpochMillis = 1_600L
@@ -623,10 +627,10 @@ class ExampleUnitTest {
         ).associateBy { it.wallet.id }
 
         // Wallet 1: 1000 - 200 - 100 = 700 USD, +750 SAR
-        assertEquals(700.0, calculated.getValue(1L).balanceFor("USD"), 0.001)
-        assertEquals(750.0, calculated.getValue(1L).balanceFor("SAR"), 0.001)
+        assertEquals(money(700.0), calculated.getValue(1L).balanceE4For("USD"))
+        assertEquals(money(750.0), calculated.getValue(1L).balanceE4For("SAR"))
         // Wallet 2: +92 EUR
-        assertEquals(92.0, calculated.getValue(2L).balanceFor("EUR"), 0.001)
+        assertEquals(money(92.0), calculated.getValue(2L).balanceE4For("EUR"))
 
         val repo = OfflineFirstFinanceRepository(
             incomeDao = FakeIncomeDao(emptyList()),
@@ -643,9 +647,9 @@ class ExampleUnitTest {
         ).first()
 
         assertTrue(summary.availableCurrencyIsos.containsAll(listOf("USD", "SAR", "EUR")))
-        assertEquals(700.0, summary.netWorth, 0.001)
-        assertEquals(750.0, summary.secondaryCurrencyBalances.getValue("SAR"), 0.001)
-        assertEquals(92.0, summary.secondaryCurrencyBalances.getValue("EUR"), 0.001)
+        assertEquals(money(700.0), summary.netWorthE4)
+        assertEquals(money(750.0), summary.secondaryCurrencyBalancesE4.getValue("SAR"))
+        assertEquals(money(92.0), summary.secondaryCurrencyBalancesE4.getValue("EUR"))
     }
 
     @Test

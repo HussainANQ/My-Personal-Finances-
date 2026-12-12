@@ -6,6 +6,8 @@ import com.example.core.data.local.entity.FirstDayOfWeek
 import com.example.core.data.local.entity.HorizontalPlacement
 import com.example.core.data.local.entity.TimePeriodFilter
 import com.example.core.data.preferences.UserPreferences
+import com.example.core.money.Money
+import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
@@ -93,12 +95,11 @@ object LocaleNumberFormatter {
     }
 
     /**
-     * Converts a numeric [value] into an editable raw ASCII decimal string matched to [decimalPlaces].
+     * Converts a money amount ([amountE4], internal units) into an editable raw ASCII decimal
+     * string matched to [decimalPlaces].
      */
-    fun formatRawEditableAmount(value: Double, decimalPlaces: Int): String {
-        val places = decimalPlaces.coerceIn(0, 4)
-        return String.format(Locale.US, "%.${places}f", value)
-    }
+    fun formatRawEditableAmount(amountE4: Long, decimalPlaces: Int): String =
+        Money.toPlainString(amountE4, decimalPlaces)
 
     /**
      * Sanitizes user-typed exchange rate strings allowing up to [maxDecimals] fractional digits
@@ -159,6 +160,10 @@ object LocaleNumberFormatter {
         digitStyle: DigitStyle
     ): String = applyDigitStyle(input, digitStyle)
 
+    /**
+     * Formats a plain (non-money) number such as a percentage. Money must go through
+     * [formatMoneyDecimal] / [formatCurrency] so it is never converted to floating point.
+     */
     fun formatDecimal(
         amount: Double,
         @Suppress("UNUSED_PARAMETER") language: AppLanguage = AppLanguage.ENGLISH,
@@ -176,14 +181,28 @@ object LocaleNumberFormatter {
         return applyDigitStyle(formatter.format(amount), digitStyle)
     }
 
+    /** Formats a money amount ([amountE4], internal units) exactly, rounding HALF_UP for display. */
+    fun formatMoneyDecimal(
+        amountE4: Long,
+        digitStyle: DigitStyle = DigitStyle.LATIN,
+        decimalPlaces: Int = 2,
+        groupingEnabled: Boolean = true
+    ): String {
+        val places = decimalPlaces.coerceIn(0, 4)
+        val prefix = if (groupingEnabled) "#,##0" else "##0"
+        val pattern = if (places == 0) prefix else "$prefix." + "0".repeat(places)
+        val formatter = DecimalFormat(pattern, latinSymbols).apply { roundingMode = RoundingMode.HALF_UP }
+        return applyDigitStyle(formatter.format(Money.toBigDecimal(amountE4)), digitStyle)
+    }
+
     fun formatCurrency(
-        amount: Double,
+        amountE4: Long,
         currencyIso: String,
         preferences: UserPreferences,
         showSign: Boolean = false,
         isolateBidi: Boolean = true
     ): String = formatCurrency(
-        amount = amount,
+        amountE4 = amountE4,
         currencyIso = currencyIso,
         language = preferences.language,
         digitStyle = preferences.digitStyle,
@@ -196,7 +215,7 @@ object LocaleNumberFormatter {
     )
 
     fun formatCurrency(
-        amount: Double,
+        amountE4: Long,
         currencyIso: String,
         @Suppress("UNUSED_PARAMETER") language: AppLanguage,
         digitStyle: DigitStyle,
@@ -208,15 +227,15 @@ object LocaleNumberFormatter {
         isolateBidi: Boolean = true
     ): String {
         val info = CurrencyCatalog.findByIso(currencyIso)
-        val absFormatted = formatDecimal(
-            amount = abs(amount),
+        val absFormatted = formatMoneyDecimal(
+            amountE4 = abs(amountE4),
             digitStyle = digitStyle,
             decimalPlaces = decimalPlaces,
             groupingEnabled = groupingEnabled
         )
         val sign = when {
-            amount < 0 -> "-"
-            showSign && amount > 0 -> "+"
+            amountE4 < 0L -> "-"
+            showSign && amountE4 > 0L -> "+"
             else -> ""
         }
         val core = if (currencySymbolPosition == HorizontalPlacement.LEFT) {

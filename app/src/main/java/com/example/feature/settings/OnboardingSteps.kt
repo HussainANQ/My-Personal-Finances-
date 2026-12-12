@@ -427,7 +427,7 @@ internal fun OnboardingFormattingStep(
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = 1234.56,
+                            amountE4 = 12_345_600L,
                             currencyIso = resolvedPreviewIso,
                             preferences = preferences,
                             showSign = true
@@ -437,7 +437,7 @@ internal fun OnboardingFormattingStep(
                     )
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = -1234.56,
+                            amountE4 = -12_345_600L,
                             currencyIso = resolvedPreviewIso,
                             preferences = preferences
                         ),

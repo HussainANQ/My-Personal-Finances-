@@ -287,9 +287,9 @@ fun NeumorphicTitleWithWalletRow(
                     ) {
                         wallets.forEach { wb ->
                             val isSelected = wb.wallet.id == activeWallet?.id
-                            val bal = wb.balanceFor(currencyIso)
+                            val bal = wb.balanceE4For(currencyIso)
                             val formattedBal = LocaleNumberFormatter.formatCurrency(
-                                amount = bal,
+                                amountE4 = bal,
                                 currencyIso = currencyIso,
                                 preferences = preferences
                             )

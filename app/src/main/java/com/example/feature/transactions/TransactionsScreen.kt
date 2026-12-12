@@ -564,7 +564,7 @@ private fun TransactionsSummaryCard(
                     )
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = uiState.filteredPrimaryIncome,
+                            amountE4 = uiState.filteredPrimaryIncomeE4,
                             currencyIso = summaryIso,
                             preferences = prefs,
                             showSign = true
@@ -586,7 +586,7 @@ private fun TransactionsSummaryCard(
                     )
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = -uiState.filteredPrimaryExpenses,
+                            amountE4 = -uiState.filteredPrimaryExpensesE4,
                             currencyIso = summaryIso,
                             preferences = prefs
                         ),
@@ -607,20 +607,20 @@ private fun TransactionsSummaryCard(
                     )
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = uiState.filteredPrimaryNet,
+                            amountE4 = uiState.filteredPrimaryNetE4,
                             currencyIso = summaryIso,
                             preferences = prefs,
                             showSign = true
                         ),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = if (uiState.filteredPrimaryNet >= 0) neuColors.emerald else neuColors.coral,
+                        color = if (uiState.filteredPrimaryNetE4 >= 0L) neuColors.emerald else neuColors.coral,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            if (uiState.otherCurrencyNetSummaries.isNotEmpty()) {
+            if (uiState.otherCurrencyNetSummariesE4.isNotEmpty()) {
                 HorizontalDivider(color = neuColors.darkShadow.copy(alpha = 0.12f))
                 Row(
                     modifier = Modifier
@@ -628,10 +628,10 @@ private fun TransactionsSummaryCard(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    uiState.otherCurrencyNetSummaries.forEach { (iso, net) ->
+                    uiState.otherCurrencyNetSummariesE4.forEach { (iso, net) ->
                         val info = CurrencyCatalog.findByIso(iso)
                         val formatted = LocaleNumberFormatter.formatCurrency(
-                            amount = net,
+                            amountE4 = net,
                             currencyIso = iso,
                             preferences = prefs,
                             showSign = true
@@ -893,10 +893,10 @@ private fun DailyTransactionsCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    group.netByCurrency.forEach { (iso, dayNet) ->
+                    group.netE4ByCurrency.forEach { (iso, dayNet) ->
                         SymbolAwareText(
                             text = LocaleNumberFormatter.formatCurrency(
-                                amount = dayNet,
+                                amountE4 = dayNet,
                                 currencyIso = iso,
                                 preferences = preferences,
                                 showSign = true
@@ -1059,7 +1059,7 @@ private fun DailyEntryRow(
                     }
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = income.amount,
+                            amountE4 = income.amountE4,
                             currencyIso = income.currencyIso,
                             preferences = preferences,
                             showSign = true
@@ -1222,7 +1222,7 @@ private fun DailyEntryRow(
                     }
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = -expense.amount,
+                            amountE4 = -expense.amountE4,
                             currencyIso = expense.currencyIso,
                             preferences = preferences
                         ),
@@ -1344,7 +1344,7 @@ private fun TransactionDetailPane(
                         }
                         SymbolAwareText(
                             text = LocaleNumberFormatter.formatCurrency(
-                                amount = income.amount,
+                                amountE4 = income.amountE4,
                                 currencyIso = income.currencyIso,
                                 preferences = preferences,
                                 showSign = true
@@ -1484,7 +1484,7 @@ private fun TransactionDetailPane(
                         }
                         SymbolAwareText(
                             text = LocaleNumberFormatter.formatCurrency(
-                                amount = -expense.amount,
+                                amountE4 = -expense.amountE4,
                                 currencyIso = expense.currencyIso,
                                 preferences = preferences
                             ),
@@ -1646,7 +1646,7 @@ fun TrashRecoverySheet(
                                 )
                                 SymbolAwareText(
                                     text = LocaleNumberFormatter.formatCurrency(
-                                        amount = expense.amount,
+                                        amountE4 = expense.amountE4,
                                         currencyIso = expense.currencyIso,
                                         preferences = preferences
                                     ),

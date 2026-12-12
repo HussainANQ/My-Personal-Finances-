@@ -45,10 +45,10 @@ data class DebtsUiState(
     val availableCurrencyIsos: List<String> = emptyList(),
     val recentCounterparties: List<String> = emptyList(),
     val activeSummaryCurrencyIso: String = "",
-    val totalDebtsRemainingSummary: Double = 0.0,
-    val totalLoansRemainingSummary: Double = 0.0,
-    val otherDebtsTotalsByCurrency: List<Pair<String, Double>> = emptyList(),
-    val otherLoansTotalsByCurrency: List<Pair<String, Double>> = emptyList(),
+    val totalDebtsRemainingSummaryE4: Long = 0L,
+    val totalLoansRemainingSummaryE4: Long = 0L,
+    val otherDebtsTotalsE4ByCurrency: List<Pair<String, Long>> = emptyList(),
+    val otherLoansTotalsE4ByCurrency: List<Pair<String, Long>> = emptyList(),
     val preferences: UserPreferences = UserPreferences()
 )
 
@@ -61,14 +61,14 @@ sealed interface DebtsUiEvent {
         val id: Long = 0L,
         val counterpartyName: String,
         val type: DebtType,
-        val principalAmount: Double,
+        val principalAmountE4: Long,
         val currencyIso: String,
         val dueDateEpochMillis: Long,
         val notes: String
     ) : DebtsUiEvent
     data class RecordInstallment(
         val debtId: Long,
-        val paymentAmount: Double,
+        val paymentAmountE4: Long,
         val note: String
     ) : DebtsUiEvent
     data class DeleteDebt(val debtId: Long) : DebtsUiEvent
@@ -160,25 +160,25 @@ class DebtsViewModel @Inject constructor(
             .map { it.debt }
             .filter { it.type == DebtType.DEBT_OWED && !it.isSettled }
             .groupBy { it.currencyIso.trim().uppercase() }
-            .mapValues { (_, list) -> list.sumOf { it.remainingAmount } }
+            .mapValues { (_, list) -> list.sumOf { it.remainingAmountE4 } }
 
         val loansByCurrency = allDebts
             .asSequence()
             .map { it.debt }
             .filter { it.type == DebtType.LOAN_RECEIVABLE && !it.isSettled }
             .groupBy { it.currencyIso.trim().uppercase() }
-            .mapValues { (_, list) -> list.sumOf { it.remainingAmount } }
+            .mapValues { (_, list) -> list.sumOf { it.remainingAmountE4 } }
 
         val summaryUpper = summaryCurrency.uppercase()
-        val totalOwed = debtsByCurrency[summaryUpper] ?: 0.0
-        val totalLoans = loansByCurrency[summaryUpper] ?: 0.0
+        val totalOwed = debtsByCurrency[summaryUpper] ?: 0L
+        val totalLoans = loansByCurrency[summaryUpper] ?: 0L
 
         val otherDebts = debtsByCurrency.entries
-            .filter { !it.key.equals(summaryUpper, ignoreCase = true) && it.value > 0.0 }
+            .filter { !it.key.equals(summaryUpper, ignoreCase = true) && it.value > 0L }
             .map { it.key to it.value }
 
         val otherLoans = loansByCurrency.entries
-            .filter { !it.key.equals(summaryUpper, ignoreCase = true) && it.value > 0.0 }
+            .filter { !it.key.equals(summaryUpper, ignoreCase = true) && it.value > 0L }
             .map { it.key to it.value }
 
         DebtsUiState(
@@ -191,10 +191,10 @@ class DebtsViewModel @Inject constructor(
             availableCurrencyIsos = availableCurrencies,
             recentCounterparties = recentCounterparties,
             activeSummaryCurrencyIso = summaryCurrency,
-            totalDebtsRemainingSummary = totalOwed,
-            totalLoansRemainingSummary = totalLoans,
-            otherDebtsTotalsByCurrency = otherDebts,
-            otherLoansTotalsByCurrency = otherLoans,
+            totalDebtsRemainingSummaryE4 = totalOwed,
+            totalLoansRemainingSummaryE4 = totalLoans,
+            otherDebtsTotalsE4ByCurrency = otherDebts,
+            otherLoansTotalsE4ByCurrency = otherLoans,
             preferences = prefs
         )
     }.stateIn(
@@ -226,7 +226,7 @@ class DebtsViewModel @Inject constructor(
                 _effects.emit(DebtsUiEffect.ValidationRequired)
                 return@launch
             }
-            if (event.principalAmount <= 0.0) {
+            if (event.principalAmountE4 <= 0L) {
                 _effects.emit(DebtsUiEffect.ValidationPositiveAmount)
                 return@launch
             }
@@ -239,20 +239,20 @@ class DebtsViewModel @Inject constructor(
                 null
             }
             val alreadyPaid = if (existing != null) {
-                (existing.principalAmount - existing.remainingAmount).coerceAtLeast(0.0)
+                (existing.principalAmountE4 - existing.remainingAmountE4).coerceAtLeast(0L)
             } else {
-                0.0
+                0L
             }
-            val newRemaining = (event.principalAmount - alreadyPaid).coerceAtLeast(0.0)
-            val settled = newRemaining <= 0.005
+            val newRemaining = (event.principalAmountE4 - alreadyPaid).coerceAtLeast(0L)
+            val settled = newRemaining == 0L
 
             financeRepository.saveDebt(
                 DebtEntity(
                     id = event.id,
                     counterpartyName = event.counterpartyName.trim().take(InputLimits.MAX_TITLE_OR_NAME_LENGTH),
                     type = event.type,
-                    principalAmount = event.principalAmount,
-                    remainingAmount = newRemaining,
+                    principalAmountE4 = event.principalAmountE4,
+                    remainingAmountE4 = newRemaining,
                     currencyIso = event.currencyIso.trim().uppercase(),
                     dueDateEpochMillis = event.dueDateEpochMillis,
                     notes = event.notes.trim().take(InputLimits.MAX_NOTES_LENGTH),
@@ -265,13 +265,13 @@ class DebtsViewModel @Inject constructor(
 
     private fun recordInstallment(event: DebtsUiEvent.RecordInstallment) {
         viewModelScope.launch {
-            if (event.paymentAmount <= 0.0) {
+            if (event.paymentAmountE4 <= 0L) {
                 _effects.emit(DebtsUiEffect.ValidationPositiveAmount)
                 return@launch
             }
             financeRepository.recordInstallment(
                 debtId = event.debtId,
-                paymentAmount = event.paymentAmount,
+                paymentAmountE4 = event.paymentAmountE4,
                 paidAtEpochMillis = System.currentTimeMillis(),
                 note = event.note.trim().take(InputLimits.MAX_NOTES_LENGTH)
             )

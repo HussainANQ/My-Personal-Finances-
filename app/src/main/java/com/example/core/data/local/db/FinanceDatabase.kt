@@ -80,7 +80,7 @@ class FinanceTypeConverters {
         WalletBalanceEntity::class,
         WalletTransferEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(FinanceTypeConverters::class)

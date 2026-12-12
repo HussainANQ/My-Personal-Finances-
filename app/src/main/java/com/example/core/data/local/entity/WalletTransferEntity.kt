@@ -31,8 +31,9 @@ data class WalletTransferEntity(
     @ColumnInfo(name = "movement_type")
     val movementType: WalletMovementType,
 
-    @ColumnInfo(name = "amount")
-    val amount: Double,
+    /** Amount sent/received in internal units (1/10,000 of the currency unit); see [com.example.core.money.Money]. */
+    @ColumnInfo(name = "amount_e4")
+    val amountE4: Long,
 
     @ColumnInfo(name = "currency_iso")
     val currencyIso: String = "SAR",
@@ -40,9 +41,11 @@ data class WalletTransferEntity(
     @ColumnInfo(name = "target_currency_iso")
     val targetCurrencyIso: String = "",
 
-    @ColumnInfo(name = "target_amount")
-    val targetAmount: Double = 0.0,
+    /** Amount received in the target currency in internal units (1/10,000 of the currency unit); see [com.example.core.money.Money]. */
+    @ColumnInfo(name = "target_amount_e4")
+    val targetAmountE4: Long = 0L,
 
+    /** Exchange rate is a ratio, not money, so it stays a Double. */
     @ColumnInfo(name = "exchange_rate")
     val exchangeRate: Double = 0.0,
 

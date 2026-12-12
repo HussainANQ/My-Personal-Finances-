@@ -64,8 +64,8 @@ sealed interface TransactionLedgerItem {
 data class DailyTransactionGroup(
     val dayStartMillis: Long,
     val items: List<TransactionLedgerItem>,
-    val primaryDayNet: Double,
-    val netByCurrency: List<Pair<String, Double>> = emptyList()
+    val primaryDayNetE4: Long,
+    val netE4ByCurrency: List<Pair<String, Long>> = emptyList()
 )
 
 data class TransactionsUiState(
@@ -82,7 +82,7 @@ data class TransactionsUiState(
     val expensesById: Map<Long, ExpenseEntity> = emptyMap(),
     val walletsWithBalances: List<WalletWithBalance> = emptyList(),
     val walletsById: Map<Long, WalletWithBalance> = emptyMap(),
-    val cashBalancesByCurrency: Map<String, Double> = emptyMap(),
+    val cashBalancesE4ByCurrency: Map<String, Long> = emptyMap(),
     val customSources: List<String> = emptyList(),
     val trashedExpenses: List<ExpenseEntity> = emptyList(),
     val searchQuery: String = "",
@@ -92,12 +92,12 @@ data class TransactionsUiState(
     val selectedCurrencyIso: String? = null,
     val availableCurrencyIsos: List<String> = emptyList(),
     val summaryCurrencyIso: String = "",
-    val otherCurrencyNetSummaries: List<Pair<String, Double>> = emptyList(),
+    val otherCurrencyNetSummariesE4: List<Pair<String, Long>> = emptyList(),
     val periodFilter: TimePeriodFilter = TimePeriodFilter.ALL_TIME,
     val periodOffset: Int = 0,
-    val filteredPrimaryIncome: Double = 0.0,
-    val filteredPrimaryExpenses: Double = 0.0,
-    val filteredPrimaryNet: Double = 0.0,
+    val filteredPrimaryIncomeE4: Long = 0L,
+    val filteredPrimaryExpensesE4: Long = 0L,
+    val filteredPrimaryNetE4: Long = 0L,
     val preferences: UserPreferences = UserPreferences()
 )
 
@@ -112,7 +112,7 @@ sealed interface TransactionsUiEvent {
     data class SaveIncome(
         val id: Long = 0L,
         val title: String,
-        val amount: Double,
+        val amountE4: Long,
         val currencyIso: String,
         val categoryId: Long? = null,
         val subcategoryId: Long? = null,
@@ -128,7 +128,7 @@ sealed interface TransactionsUiEvent {
     data class SaveExpense(
         val id: Long = 0L,
         val title: String,
-        val amount: Double,
+        val amountE4: Long,
         val currencyIso: String,
         val categoryId: Long,
         val subcategoryId: Long? = null,
@@ -318,8 +318,8 @@ class TransactionsViewModel @Inject constructor(
             activeExpenses = data.expenses,
             transfers = data.transfers
         )
-        val cashBalancesByCurrency = availableCurrencies.associateWith { iso ->
-            rawCashMap[iso.uppercase()] ?: 0.0
+        val cashBalancesE4ByCurrency = availableCurrencies.associateWith { iso ->
+            rawCashMap[iso.uppercase()] ?: 0L
         }
 
         val activeCurrencyFilter = filters.currencyIso?.takeIf { iso ->
@@ -400,35 +400,35 @@ class TransactionsViewModel @Inject constructor(
                     if (iso.equals(summaryCurrency, ignoreCase = true)) 0 else 1
                 }
 
-                val netByCurrency = dayCurrencies.map { iso ->
+                val netE4ByCurrency = dayCurrencies.map { iso ->
                     val inc = dayItems.filterIsInstance<TransactionLedgerItem.IncomeItem>()
                         .filter { it.income.currencyIso.equals(iso, ignoreCase = true) }
-                        .sumOf { it.income.amount }
+                        .sumOf { it.income.amountE4 }
                     val exp = dayItems.filterIsInstance<TransactionLedgerItem.ExpenseItem>()
                         .filter { it.expense.currencyIso.equals(iso, ignoreCase = true) }
-                        .sumOf { it.expense.amount }
+                        .sumOf { it.expense.amountE4 }
                     iso to (inc - exp)
                 }
 
-                val primaryDayNet = netByCurrency
+                val primaryDayNetE4 = netE4ByCurrency
                     .firstOrNull { it.first.equals(summaryCurrency, ignoreCase = true) }
                     ?.second
-                    ?: 0.0
+                    ?: 0L
 
                 DailyTransactionGroup(
                     dayStartMillis = dayStart,
                     items = dayItems,
-                    primaryDayNet = primaryDayNet,
-                    netByCurrency = netByCurrency
+                    primaryDayNetE4 = primaryDayNetE4,
+                    netE4ByCurrency = netE4ByCurrency
                 )
             }
 
         val primaryIncomeTotal = filteredIncomes
             .filter { it.currencyIso.equals(summaryCurrency, ignoreCase = true) }
-            .sumOf { it.amount }
+            .sumOf { it.amountE4 }
         val primaryExpenseTotal = filteredExpenses
             .filter { it.currencyIso.equals(summaryCurrency, ignoreCase = true) }
-            .sumOf { it.amount }
+            .sumOf { it.amountE4 }
 
         val otherCurrencyNets = if (activeCurrencyFilter == null) {
             (filteredIncomes.map { it.currencyIso.uppercase() } +
@@ -436,8 +436,8 @@ class TransactionsViewModel @Inject constructor(
                 .distinct()
                 .filter { !it.equals(summaryCurrency, ignoreCase = true) && it.isNotBlank() }
                 .map { iso ->
-                    val inc = filteredIncomes.filter { it.currencyIso.equals(iso, true) }.sumOf { it.amount }
-                    val exp = filteredExpenses.filter { it.currencyIso.equals(iso, true) }.sumOf { it.amount }
+                    val inc = filteredIncomes.filter { it.currencyIso.equals(iso, true) }.sumOf { it.amountE4 }
+                    val exp = filteredExpenses.filter { it.currencyIso.equals(iso, true) }.sumOf { it.amountE4 }
                     iso to (inc - exp)
                 }
         } else {
@@ -458,7 +458,7 @@ class TransactionsViewModel @Inject constructor(
             expensesById = data.expenses.associateBy { it.id },
             walletsWithBalances = walletsWithBalances,
             walletsById = walletsById,
-            cashBalancesByCurrency = cashBalancesByCurrency,
+            cashBalancesE4ByCurrency = cashBalancesE4ByCurrency,
             customSources = data.sources,
             trashedExpenses = data.trashedExpenses,
             searchQuery = filters.query,
@@ -468,12 +468,12 @@ class TransactionsViewModel @Inject constructor(
             selectedCurrencyIso = activeCurrencyFilter,
             availableCurrencyIsos = availableCurrencies,
             summaryCurrencyIso = summaryCurrency,
-            otherCurrencyNetSummaries = otherCurrencyNets,
+            otherCurrencyNetSummariesE4 = otherCurrencyNets,
             periodFilter = filters.periodFilter,
             periodOffset = filters.periodOffset,
-            filteredPrimaryIncome = primaryIncomeTotal,
-            filteredPrimaryExpenses = primaryExpenseTotal,
-            filteredPrimaryNet = primaryIncomeTotal - primaryExpenseTotal,
+            filteredPrimaryIncomeE4 = primaryIncomeTotal,
+            filteredPrimaryExpensesE4 = primaryExpenseTotal,
+            filteredPrimaryNetE4 = primaryIncomeTotal - primaryExpenseTotal,
             preferences = prefs
         )
     }.stateIn(
@@ -546,7 +546,7 @@ class TransactionsViewModel @Inject constructor(
                 _effects.emit(TransactionsUiEffect.ValidationRequired)
                 return@launch
             }
-            if (event.amount <= 0.0) {
+            if (event.amountE4 <= 0L) {
                 _effects.emit(TransactionsUiEffect.ValidationPositiveAmount)
                 return@launch
             }
@@ -559,7 +559,7 @@ class TransactionsViewModel @Inject constructor(
                 IncomeEntity(
                     id = event.id,
                     title = safeTitle,
-                    amount = event.amount,
+                    amountE4 = event.amountE4,
                     currencyIso = event.currencyIso.trim().uppercase(),
                     categoryId = event.categoryId,
                     subcategoryId = event.subcategoryId,
@@ -585,7 +585,7 @@ class TransactionsViewModel @Inject constructor(
                 _effects.emit(TransactionsUiEffect.ValidationRequired)
                 return@launch
             }
-            if (event.amount <= 0.0) {
+            if (event.amountE4 <= 0L) {
                 _effects.emit(TransactionsUiEffect.ValidationPositiveAmount)
                 return@launch
             }
@@ -608,24 +608,24 @@ class TransactionsViewModel @Inject constructor(
                 activeExpenses = allExpenses,
                 transfers = allTransfers,
                 configuredCurrencies = listOf(targetIso)
-            ).balanceFor(targetIso)
+            ).balanceE4For(targetIso)
 
             val creditBackWallet = if (
                 existingExpense != null &&
                 existingExpense.walletId == targetWallet.id &&
                 existingExpense.currencyIso.equals(targetIso, ignoreCase = true)
             ) {
-                existingExpense.amount
+                existingExpense.amountE4
             } else {
-                0.0
+                0L
             }
             val maxAllowed = walletBalance + creditBackWallet
 
-            if (maxAllowed <= 0.0) {
+            if (maxAllowed <= 0L) {
                 _effects.emit(TransactionsUiEffect.ValidationZeroBalance)
                 return@launch
             }
-            if (event.amount > maxAllowed + 1e-4) {
+            if (event.amountE4 > maxAllowed) {
                 _effects.emit(TransactionsUiEffect.ValidationExceedsBalance)
                 return@launch
             }
@@ -639,7 +639,7 @@ class TransactionsViewModel @Inject constructor(
                 ExpenseEntity(
                     id = event.id,
                     title = safeTitle,
-                    amount = event.amount,
+                    amountE4 = event.amountE4,
                     currencyIso = targetIso,
                     categoryId = event.categoryId,
                     subcategoryId = event.subcategoryId,

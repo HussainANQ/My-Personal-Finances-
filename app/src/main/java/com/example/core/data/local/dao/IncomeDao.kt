@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.Flow
  *    Executes SQLite queries sorted chronologically (`date_epoch_millis DESC`) and computes
  *    aggregated monthly/total sums directly in SQLite. Suspending write calls run off the main thread.
  * 3. Output & Flow Destination:
- *    Emits reactive `Flow<List<IncomeEntity>>` and `Flow<Double>` streams to [FinanceRepository],
+ *    Emits reactive `Flow<List<IncomeEntity>>` streams to [FinanceRepository],
  *    automatically re-emitting whenever the `incomes` table is modified.
  * 4. End-to-End Data Flow:
  *    IncomeViewModel -> FinanceRepository -> IncomeDao -> SQLite (`incomes`) -> Flow emission ->

@@ -35,8 +35,8 @@ data class WalletsUiState(
     val selectedTypeFilter: WalletType? = null,
     val selectedCurrencyIso: String? = null,
     val summaryCurrencyIso: String = "SAR",
-    val totalBalanceInSummaryCurrency: Double = 0.0,
-    val otherCurrencyWalletTotals: Map<String, Double> = emptyMap(),
+    val totalBalanceInSummaryCurrencyE4: Long = 0L,
+    val otherCurrencyWalletTotalsE4: Map<String, Long> = emptyMap(),
     val availableCurrencyIsos: List<String> = listOf("SAR"),
     val userPlatformSuggestions: List<String> = emptyList(),
     val searchQuery: String = "",
@@ -52,7 +52,7 @@ sealed interface WalletsUiEvent {
         val name: String,
         val walletType: WalletType,
         val platformName: String,
-        val initialBalancesByCurrency: Map<String, Double>,
+        val initialBalancesE4ByCurrency: Map<String, Long>,
         val colorHex: Long,
         val iconKey: String,
         val iconUri: String,
@@ -64,10 +64,10 @@ sealed interface WalletsUiEvent {
         val walletId: Long,
         val destinationWalletId: Long?,
         val movementType: WalletMovementType,
-        val amount: Double,
+        val amountE4: Long,
         val currencyIso: String,
         val targetCurrencyIso: String = "",
-        val targetAmount: Double = 0.0,
+        val targetAmountE4: Long = 0L,
         val exchangeRate: Double = 0.0,
         val platformName: String,
         val counterpartyName: String,
@@ -170,10 +170,10 @@ class WalletsViewModel @Inject constructor(
             ?: prefs.primaryCurrencyIso.trim().uppercase()
 
         val totalsByCurrency = currencySet.associateWith { iso ->
-            allWallets.sumOf { it.balanceFor(iso) }
+            allWallets.sumOf { it.balanceE4For(iso) }
         }
 
-        val totalInSummary = totalsByCurrency[activeSummaryIso] ?: 0.0
+        val totalInSummary = totalsByCurrency[activeSummaryIso] ?: 0L
         val otherTotals = totalsByCurrency.filterKeys { !it.equals(activeSummaryIso, ignoreCase = true) }
 
         val queryTrimmed = filter.searchQuery.trim()
@@ -221,8 +221,8 @@ class WalletsViewModel @Inject constructor(
             selectedTypeFilter = filter.typeFilter,
             selectedCurrencyIso = filter.currencyFilter,
             summaryCurrencyIso = activeSummaryIso,
-            totalBalanceInSummaryCurrency = totalInSummary,
-            otherCurrencyWalletTotals = otherTotals,
+            totalBalanceInSummaryCurrencyE4 = totalInSummary,
+            otherCurrencyWalletTotalsE4 = otherTotals,
             availableCurrencyIsos = currencySet,
             userPlatformSuggestions = userPlatforms,
             searchQuery = filter.searchQuery,
@@ -289,10 +289,10 @@ class WalletsViewModel @Inject constructor(
         val safeNotes = event.notes.trim().take(InputLimits.MAX_NOTES_LENGTH)
         val existingCreatedAt = uiState.value.walletsById[event.id]?.wallet?.createdAt
             ?: System.currentTimeMillis()
-        val safeBalances = event.initialBalancesByCurrency.entries
+        val safeBalances = event.initialBalancesE4ByCurrency.entries
             .mapNotNull { (iso, value) ->
                 val cleanIso = iso.trim().uppercase()
-                if (cleanIso.isBlank()) null else cleanIso to value.coerceAtLeast(0.0)
+                if (cleanIso.isBlank()) null else cleanIso to value.coerceAtLeast(0L)
             }
             .toMap()
 
@@ -310,7 +310,7 @@ class WalletsViewModel @Inject constructor(
                     notes = safeNotes,
                     createdAt = existingCreatedAt
                 ),
-                initialBalancesByCurrency = safeBalances
+                initialBalancesE4ByCurrency = safeBalances
             )
             _effects.tryEmit(WalletsUiEffect.WalletSaved)
         }
@@ -322,7 +322,7 @@ class WalletsViewModel @Inject constructor(
             _effects.tryEmit(WalletsUiEffect.ValidationRequired)
             return
         }
-        if (event.amount <= 0.0) {
+        if (event.amountE4 <= 0L) {
             _effects.tryEmit(WalletsUiEffect.ValidationPositiveAmount)
             return
         }
@@ -330,7 +330,7 @@ class WalletsViewModel @Inject constructor(
         val targetIso = event.currencyIso.trim().uppercase()
             .ifBlank { uiState.value.preferences.primaryCurrencyIso.trim().uppercase() }
         val resolvedExchangeTargetIso = event.targetCurrencyIso.trim().uppercase()
-        val sourceBalance = sourceWalletInfo.balanceFor(targetIso)
+        val sourceBalance = sourceWalletInfo.balanceE4For(targetIso)
         val destWallet = event.destinationWalletId?.let { uiState.value.walletsById[it]?.wallet }
 
         if (event.movementType == WalletMovementType.TRANSFER) {
@@ -344,13 +344,13 @@ class WalletsViewModel @Inject constructor(
                 _effects.tryEmit(WalletsUiEffect.ValidationSameCurrency)
                 return
             }
-            if (event.targetAmount <= 0.0 || event.exchangeRate <= 0.0) {
+            if (event.targetAmountE4 <= 0L || event.exchangeRate <= 0.0) {
                 _effects.tryEmit(WalletsUiEffect.ValidationPositiveExchangeRate)
                 return
             }
         }
         if (event.movementType != WalletMovementType.RECEIVE &&
-            event.amount > sourceBalance.coerceAtLeast(0.0) + 1e-4
+            event.amountE4 > sourceBalance.coerceAtLeast(0L)
         ) {
             _effects.tryEmit(WalletsUiEffect.ValidationInsufficientBalance)
             return
@@ -385,17 +385,17 @@ class WalletsViewModel @Inject constructor(
                     walletId = event.walletId,
                     destinationWalletId = resolvedDestId,
                     movementType = event.movementType,
-                    amount = event.amount,
+                    amountE4 = event.amountE4,
                     currencyIso = targetIso,
                     targetCurrencyIso = if (event.movementType == WalletMovementType.EXCHANGE) {
                         resolvedExchangeTargetIso
                     } else {
                         ""
                     },
-                    targetAmount = if (event.movementType == WalletMovementType.EXCHANGE) {
-                        event.targetAmount
+                    targetAmountE4 = if (event.movementType == WalletMovementType.EXCHANGE) {
+                        event.targetAmountE4
                     } else {
-                        0.0
+                        0L
                     },
                     exchangeRate = if (event.movementType == WalletMovementType.EXCHANGE) {
                         event.exchangeRate

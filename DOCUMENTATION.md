@@ -50,6 +50,7 @@
 | **Java Target** | `JavaVersion.VERSION_11` |
 | **Compose & BuildConfig** | Enabled (`compose = true`, `buildConfig = true`) |
 | **Unit Tests** | `isIncludeAndroidResources = true` (Robolectric support) |
+| **Release Build** | R8 shrinking/obfuscation and resource shrinking enabled (`isMinifyEnabled = true`, `isShrinkResources = true`); app-specific keep rules in `app/proguard-rules.pro` (persisted enums, `@Serializable` navigation routes). Keep each release's `mapping.txt` to de-obfuscate crash reports. |
 
 ### Active Dependencies (`gradle/libs.versions.toml`)
 | Category | Library / Plugin | Version |

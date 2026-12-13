@@ -508,7 +508,7 @@ private fun NumberDisplayCard(
                     ) {
                         SymbolAwareText(
                             text = LocaleNumberFormatter.formatCurrency(
-                                amount = 1234.56,
+                                amountE4 = 12_345_600L,
                                 currencyIso = previewIso,
                                 preferences = preferences,
                                 showSign = true
@@ -519,7 +519,7 @@ private fun NumberDisplayCard(
                         )
                         SymbolAwareText(
                             text = LocaleNumberFormatter.formatCurrency(
-                                amount = -1234.56,
+                                amountE4 = -12_345_600L,
                                 currencyIso = previewIso,
                                 preferences = preferences
                             ),

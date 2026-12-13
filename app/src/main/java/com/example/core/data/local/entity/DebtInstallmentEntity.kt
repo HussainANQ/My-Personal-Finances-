@@ -12,7 +12,7 @@ import androidx.room.Relation
  * Room Entity logging an individual installment payment against a [DebtEntity].
  *
  * 1. Input Data:
- *    Receives parent [debtId], [paymentAmount], [paidAtEpochMillis], and optional [note].
+ *    Receives parent [debtId], [paymentAmountE4], [paidAtEpochMillis], and optional [note].
  * 2. Processing & Transformation:
  *    Enforces referential integrity via `ForeignKey.CASCADE` so deleting a parent debt removes
  *    orphaned installment logs automatically.
@@ -42,8 +42,9 @@ data class DebtInstallmentEntity(
     @ColumnInfo(name = "debt_id")
     val debtId: Long,
 
-    @ColumnInfo(name = "payment_amount")
-    val paymentAmount: Double,
+    /** Payment in internal units (1/10,000 of the currency unit); see [com.example.core.money.Money]. */
+    @ColumnInfo(name = "payment_amount_e4")
+    val paymentAmountE4: Long,
 
     @ColumnInfo(name = "paid_at_epoch_millis")
     val paidAtEpochMillis: Long = System.currentTimeMillis(),

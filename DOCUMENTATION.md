@@ -138,22 +138,24 @@ The application implements **MVVM + Repository Pattern (Clean Offline-First Arch
 
 ---
 
-## 5. Database Schema (Room v6) & Preferences (DataStore)
+## 5. Database Schema (Room v7) & Preferences (DataStore)
 
-### Room Database: `shouny_finance.db` (`FinanceDatabase`, `version = 6`)
+### Room Database: `shouny_finance.db` (`FinanceDatabase`, `version = 7`)
 `FinanceTypeConverters` serializes `IncomeFrequency`, `DebtType`, `CategoryType`, `WalletType`, and `WalletMovementType` to/from SQLite `TEXT` columns.
+
+**Money storage (v7):** every monetary column is an `INTEGER` count of 1/10,000ths of the currency unit (fixed internal scale; columns and Kotlin properties carry an `_e4` / `E4` suffix, e.g. `amount_e4` / `amountE4`; 12.34 is stored as `123400`). Amounts are parsed once from text with `BigDecimal` (`Money.parse`, HALF_UP) and are never converted to floating point, so sums are exact. The user's "decimal places" setting only affects display. `exchange_rate` is a ratio, not money, and stays `REAL`. Version 7 changed the column types and names; there is no 6 to 7 data migration, so Room's destructive fallback recreates the database on upgrade (acceptable only while the app holds test data).
 
 | Table | Entity Class | Key Columns | Indices / Relations / Lifecycle |
 | :--- | :--- | :--- | :--- |
-| **`incomes`** | `IncomeEntity` | `id`, `title`, `amount`, `currency_iso`, `source_name`, `category_id`, `subcategory_id`, `wallet_id`, `transaction_id`, `is_recurring`, `frequency`, `date_epoch_millis`, `notes`, `created_at` | Indexed on `date_epoch_millis`, `is_recurring`, `category_id`, `subcategory_id`, `wallet_id`. |
-| **`expenses`** | `ExpenseEntity` | `id`, `title`, `amount`, `currency_iso`, `category_id`, `subcategory_id`, `wallet_id`, `transaction_id`, `date_epoch_millis`, `receipt_uri`, `notes`, `is_deleted`, `deleted_at`, `created_at` | Indexed on `(is_deleted, date_epoch_millis)`, `category_id`, `subcategory_id`, `wallet_id`. Supports **Soft Delete** (`is_deleted = 1`), **Restore**, and **Hard Delete**. |
+| **`incomes`** | `IncomeEntity` | `id`, `title`, `amount_e4`, `currency_iso`, `source_name`, `category_id`, `subcategory_id`, `wallet_id`, `transaction_id`, `is_recurring`, `frequency`, `date_epoch_millis`, `notes`, `created_at` | Indexed on `date_epoch_millis`, `is_recurring`, `category_id`, `subcategory_id`, `wallet_id`. |
+| **`expenses`** | `ExpenseEntity` | `id`, `title`, `amount_e4`, `currency_iso`, `category_id`, `subcategory_id`, `wallet_id`, `transaction_id`, `date_epoch_millis`, `receipt_uri`, `notes`, `is_deleted`, `deleted_at`, `created_at` | Indexed on `(is_deleted, date_epoch_millis)`, `category_id`, `subcategory_id`, `wallet_id`. Supports **Soft Delete** (`is_deleted = 1`), **Restore**, and **Hard Delete**. |
 | **`categories`** | `CategoryEntity` | `id`, `name_en`, `name_ar`, `icon_key`, `color_hex`, `type` (`EXPENSE` \| `INCOME`), `is_default`, `created_at` | Deleting a category via `deleteCategorySafely` reassigns linked expenses/incomes to a fallback category of the same type and clears `subcategory_id` (requires at least 1 category per type). |
 | **`subcategories`** | `SubcategoryEntity` | `id`, `category_id`, `name_en`, `name_ar`, `created_at` | `ForeignKey.CASCADE` on `categories.id`; deleting individually clears `subcategory_id` on linked rows. Joined via `CategoryWithSubcategories`. |
 | **`wallets`** | `WalletEntity` | `id`, `name`, `wallet_type` (`CASH` \| `BANK_ACCOUNT` \| `DIGITAL_WALLET`), `platform_name`, `color_hex`, `icon_key`, `icon_uri`, `icon_hash`, `notes`, `created_at` | Indexed on `wallet_type`. Stores SHA-256 `icon_hash` for duplicate-icon detection. `deleteWalletSafely` unlinks ledger items and removes balances & transfers. |
-| **`wallet_balances`** | `WalletBalanceEntity` | `id`, `wallet_id`, `currency_iso`, `initial_balance` | Unique composite index on `(wallet_id, currency_iso)`. Stores starting balances for primary and secondary currencies per wallet. |
-| **`wallet_transfers`** | `WalletTransferEntity` | `id`, `wallet_id`, `destination_wallet_id`, `movement_type` (`RECEIVE` \| `SEND` \| `TRANSFER` \| `EXCHANGE`), `amount`, `currency_iso`, `target_currency_iso`, `target_amount`, `exchange_rate`, `platform_name`, `counterparty_name`, `transaction_id`, `date_epoch_millis`, `notes`, `created_at` | Indexed on `wallet_id`, `destination_wallet_id`, `date_epoch_millis`. `MIGRATION_5_6` added `target_currency_iso`, `target_amount`, and `exchange_rate`. |
-| **`debts`** | `DebtEntity` | `id`, `counterparty_name`, `type` (`DEBT_OWED` \| `LOAN_RECEIVABLE`), `principal_amount`, `remaining_amount`, `currency_iso`, `due_date_epoch_millis`, `notes`, `is_settled`, `created_at` | Indexed on `(type, is_settled)` and `due_date_epoch_millis`. |
-| **`debt_installments`** | `DebtInstallmentEntity` | `id`, `debt_id`, `payment_amount`, `paid_at_epoch_millis`, `note` | `ForeignKey.CASCADE` on `debts.id`. Logged atomically with `remaining_amount` / `is_settled` updates inside `DebtDao.recordInstallmentTransaction`. |
+| **`wallet_balances`** | `WalletBalanceEntity` | `id`, `wallet_id`, `currency_iso`, `initial_balance_e4` | Unique composite index on `(wallet_id, currency_iso)`. Stores starting balances for primary and secondary currencies per wallet. |
+| **`wallet_transfers`** | `WalletTransferEntity` | `id`, `wallet_id`, `destination_wallet_id`, `movement_type` (`RECEIVE` \| `SEND` \| `TRANSFER` \| `EXCHANGE`), `amount_e4`, `currency_iso`, `target_currency_iso`, `target_amount_e4`, `exchange_rate`, `platform_name`, `counterparty_name`, `transaction_id`, `date_epoch_millis`, `notes`, `created_at` | Indexed on `wallet_id`, `destination_wallet_id`, `date_epoch_millis`. `MIGRATION_5_6` added `target_currency_iso`, `target_amount`, and `exchange_rate`. |
+| **`debts`** | `DebtEntity` | `id`, `counterparty_name`, `type` (`DEBT_OWED` \| `LOAN_RECEIVABLE`), `principal_amount_e4`, `remaining_amount_e4`, `currency_iso`, `due_date_epoch_millis`, `notes`, `is_settled`, `created_at` | Indexed on `(type, is_settled)` and `due_date_epoch_millis`. |
+| **`debt_installments`** | `DebtInstallmentEntity` | `id`, `debt_id`, `payment_amount_e4`, `paid_at_epoch_millis`, `note` | `ForeignKey.CASCADE` on `debts.id`. Logged atomically with `remaining_amount_e4` / `is_settled` updates inside `DebtDao.recordInstallmentTransaction`. |
 
 ### Default Seeded Categories (`OfflineFirstFinanceRepository`)
 Seeded automatically once when `categories` is empty:
@@ -185,8 +187,8 @@ $$\text{TotalIn}(w, c) = \sum \text{Incomes}(w, c) + \sum \text{Receive}(w, c) +
 $$\text{TotalOut}(w, c) = \sum \text{ActiveExpenses}(w, c) + \sum \text{Send}(w, c) + \sum \text{TransferOut}(\text{src}=w, c) + \sum \text{ExchangeOut}(\text{src}=w, \text{srcCurr}=c)$$
 $$\text{Balance}(w, c) = \text{InitialBalance}(w, c) + \text{TotalIn}(w, c) - \text{TotalOut}(w, c)$$
 
-- **Currency Exchange (`WalletMovementType.EXCHANGE`):** Supports both **same-wallet** (`destinationWalletId == null`) and **cross-wallet** (`destinationWalletId != walletId`) conversions. Deducts `amount` in `currencyIso` from source wallet `walletId` and credits `targetAmount` (`amount * exchangeRate`) in `targetCurrencyIso` to `destinationWalletId ?: walletId`.
-- **Available Cash per Currency:** Sum of all wallets' `initialBalance + incomes + RECEIVE + EXCHANGE(in) - activeExpenses - SEND - EXCHANGE(out)`. Same-currency `TRANSFER` movements net to `0` globally.
+- **Currency Exchange (`WalletMovementType.EXCHANGE`):** Supports both **same-wallet** (`destinationWalletId == null`) and **cross-wallet** (`destinationWalletId != walletId`) conversions. Deducts `amount` in `currencyIso` from source wallet `walletId` and credits `targetAmountE4` (`Money.convert(amountE4, exchangeRate)`, rounded HALF_UP) in `targetCurrencyIso` to `destinationWalletId ?: walletId`.
+- **Available Cash per Currency:** Sum of all wallets' `initialBalanceE4 + incomes + RECEIVE + EXCHANGE(in) - activeExpenses - SEND - EXCHANGE(out)`. Same-currency `TRANSFER` movements net to `0` globally.
 
 ### Dashboard Aggregates (`OfflineFirstFinanceRepository`)
 Per active currency $c$:
@@ -196,6 +198,7 @@ Per active currency $c$:
 - **Top Expense Categories:** Top 4 expense categories in the active period and currency sorted by spend amount.
 
 ### Input Limits & Business Validation
+- **Amount ceiling:** a single entry may not exceed 100 billion currency units (`Money.MAX_ENTRY_E4`), which keeps sums far from `Long` overflow. `InputLimits.sanitizeClampedAmountInput` clamps typed text to this ceiling or to a caller-provided `maxAmountE4` (e.g. wallet balance).
 - **Text Bounds (`InputLimits`):** Titles, Wallet/Category/Counterparty names, Platform names, and Transaction Reference IDs are capped at **99 characters** (`MAX_TITLE_OR_NAME_LENGTH`); Notes are capped at **999 characters** (`MAX_NOTES_LENGTH`); Amount inputs are capped at **15 characters** (`MAX_AMOUNT_CHARS`).
 - **Required Field Indicators:** Required form sections display an asterisk (`*`) paired with a `RequiredFieldsLegend` caption (`* Required field`).
 - **Mandatory Wallet Association:** Every Income and Expense must belong to a Wallet. If no wallet exists, entry forms prompt the user with a inline CTA to create one (`AddEditWalletRoute`).

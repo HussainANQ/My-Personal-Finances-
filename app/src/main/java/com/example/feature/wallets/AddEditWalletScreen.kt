@@ -1,5 +1,6 @@
 package com.example.feature.wallets
 
+import com.example.core.money.Money
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -185,8 +186,8 @@ fun AddEditWalletScreen(
             iconHash = existingWallet.iconHash
             notes = existingWallet.notes
             balanceTextsByCurrency.clear()
-            existingWalletEntry.initialBalancesByCurrency.forEach { (iso, bal) ->
-                if (bal > 0.0) {
+            existingWalletEntry.initialBalancesE4ByCurrency.forEach { (iso, bal) ->
+                if (bal > 0L) {
                     balanceTextsByCurrency[iso] = LocaleNumberFormatter.formatRawEditableAmount(
                         bal,
                         prefs.decimalPlaces
@@ -592,12 +593,8 @@ fun AddEditWalletScreen(
                     onSave = {
                         val trimmedName = name.trim()
                         val parsedBalances = activeCurrencies.associateWith { iso ->
-                            balanceTextsByCurrency[iso]
-                                .orEmpty()
-                                .replace(",", "")
-                                .toDoubleOrNull()
-                                ?.coerceAtLeast(0.0)
-                                ?: 0.0
+                            Money.parseOrZero(balanceTextsByCurrency[iso].orEmpty())
+                                .coerceAtLeast(0L)
                         }
                         when {
                             trimmedName.isBlank() -> {
@@ -622,7 +619,7 @@ fun AddEditWalletScreen(
                                         name = trimmedName,
                                         walletType = walletType,
                                         platformName = platformName,
-                                        initialBalancesByCurrency = parsedBalances,
+                                        initialBalancesE4ByCurrency = parsedBalances,
                                         colorHex = colorHex,
                                         iconKey = iconKey,
                                         iconUri = iconUri,

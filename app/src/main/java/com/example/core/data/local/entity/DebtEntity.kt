@@ -9,11 +9,11 @@ import androidx.room.PrimaryKey
  * Room Entity representing a Debt (money owed by the user) or Loan (money owed to the user).
  *
  * 1. Input Data:
- *    Accepts counterparty details ([counterpartyName]), direction ([type]), [principalAmount],
- *    [remainingAmount], [currencyIso], [dueDateEpochMillis], and settlement state ([isSettled]).
+ *    Accepts counterparty details ([counterpartyName]), direction ([type]), [principalAmountE4],
+ *    [remainingAmountE4], [currencyIso], [dueDateEpochMillis], and settlement state ([isSettled]).
  * 2. Processing & Transformation:
  *    Stored in `debts`. Whenever an installment is recorded in [DebtInstallmentEntity], a Room
- *    `@Transaction` updates [remainingAmount] (`max(0.0, remaining - payment)`) and flips
+ *    `@Transaction` updates [remainingAmountE4] (`max(0, remaining - payment)`) and flips
  *    [isSettled] when remaining reaches zero.
  * 3. Output & Flow Destination:
  *    Joined via Room `@Relation` with [DebtInstallmentEntity] inside [DebtWithInstallments] and
@@ -39,11 +39,13 @@ data class DebtEntity(
     @ColumnInfo(name = "type")
     val type: DebtType,
 
-    @ColumnInfo(name = "principal_amount")
-    val principalAmount: Double,
+    /** Principal in internal units (1/10,000 of the currency unit); see [com.example.core.money.Money]. */
+    @ColumnInfo(name = "principal_amount_e4")
+    val principalAmountE4: Long,
 
-    @ColumnInfo(name = "remaining_amount")
-    val remainingAmount: Double,
+    /** Remaining balance in internal units (1/10,000 of the currency unit); see [com.example.core.money.Money]. */
+    @ColumnInfo(name = "remaining_amount_e4")
+    val remainingAmountE4: Long,
 
     @ColumnInfo(name = "currency_iso")
     val currencyIso: String = "SAR",

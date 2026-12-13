@@ -125,57 +125,57 @@ class OfflineFirstFinanceRepository @Inject constructor(
                     .filter { it.currencyIso.equals(iso, ignoreCase = true) }
                 val cWalletInitial = walletBalances
                     .filter { it.currencyIso.equals(iso, ignoreCase = true) }
-                    .sumOf { it.initialBalance }
+                    .sumOf { it.initialBalanceE4 }
                 val cTransfers = transfers.filter { it.currencyIso.equals(iso, ignoreCase = true) }
 
-                val cTotalIncome = cIncomes.sumOf { it.amount }
-                val cTotalExpenses = cExpenses.sumOf { it.amount }
+                val cTotalIncome = cIncomes.sumOf { it.amountE4 }
+                val cTotalExpenses = cExpenses.sumOf { it.amountE4 }
                 val cPeriodIncome = cIncomes
                     .filter { it.dateEpochMillis in monthStartMillis..monthEndMillis }
-                    .sumOf { it.amount }
+                    .sumOf { it.amountE4 }
                 val cPeriodExpenses = cExpenses
                     .filter { it.dateEpochMillis in monthStartMillis..monthEndMillis }
-                    .sumOf { it.amount }
+                    .sumOf { it.amountE4 }
                 val cPeriodCashFlow = cPeriodIncome - cPeriodExpenses
                 val cDebtsOwed = cDebts
                     .filter { it.type == DebtType.DEBT_OWED && !it.isSettled }
-                    .sumOf { it.remainingAmount }
+                    .sumOf { it.remainingAmountE4 }
                 val cLoansReceivable = cDebts
                     .filter { it.type == DebtType.LOAN_RECEIVABLE && !it.isSettled }
-                    .sumOf { it.remainingAmount }
+                    .sumOf { it.remainingAmountE4 }
 
                 val cWalletReceive = cTransfers
                     .filter { it.movementType == WalletMovementType.RECEIVE }
-                    .sumOf { it.amount }
+                    .sumOf { it.amountE4 }
                 val cWalletSend = cTransfers
                     .filter { it.movementType == WalletMovementType.SEND }
-                    .sumOf { it.amount }
+                    .sumOf { it.amountE4 }
                 val cExchangeOut = cTransfers
                     .filter { it.movementType == WalletMovementType.EXCHANGE }
-                    .sumOf { it.amount }
+                    .sumOf { it.amountE4 }
                 val cExchangeIn = transfers
                     .filter {
                         it.movementType == WalletMovementType.EXCHANGE &&
                             it.targetCurrencyIso.equals(iso, ignoreCase = true)
                     }
-                    .sumOf { it.targetAmount }
+                    .sumOf { it.targetAmountE4 }
 
                 val availableCash = (cTotalIncome + cWalletInitial + cWalletReceive + cExchangeIn) -
                     (cTotalExpenses + cWalletSend + cExchangeOut)
                 val cNetWorth = availableCash + cLoansReceivable - cDebtsOwed
                 val denom = maxOf(cTotalIncome + cWalletInitial + cWalletReceive + cExchangeIn, cPeriodIncome)
-                val cDti = if (denom > 0.0) (cDebtsOwed / denom).coerceAtLeast(0.0) else 0.0
+                val cDti = if (denom > 0L) (cDebtsOwed.toDouble() / denom.toDouble()).coerceAtLeast(0.0) else 0.0
 
                 return CurrencyPeriodSummary(
                     currencyIso = iso,
-                    totalIncome = cTotalIncome,
-                    totalExpenses = cTotalExpenses,
-                    periodIncome = cPeriodIncome,
-                    periodExpenses = cPeriodExpenses,
-                    periodCashFlow = cPeriodCashFlow,
-                    totalDebtsOwed = cDebtsOwed,
-                    totalLoansReceivable = cLoansReceivable,
-                    netWorth = cNetWorth,
+                    totalIncomeE4 = cTotalIncome,
+                    totalExpensesE4 = cTotalExpenses,
+                    periodIncomeE4 = cPeriodIncome,
+                    periodExpensesE4 = cPeriodExpenses,
+                    periodCashFlowE4 = cPeriodCashFlow,
+                    totalDebtsOwedE4 = cDebtsOwed,
+                    totalLoansReceivableE4 = cLoansReceivable,
+                    netWorthE4 = cNetWorth,
                     debtToIncomeRatio = cDti
                 )
             }
@@ -183,28 +183,29 @@ class OfflineFirstFinanceRepository @Inject constructor(
             val currencySummaries = usedCurrencies.associateWith { summarizeCurrency(it) }
             val activeSummary = currencySummaries[activeCurrencyUpper] ?: CurrencyPeriodSummary(activeCurrencyUpper)
 
-            val secondaryBalances = usedCurrencies
+            val secondaryBalancesE4 = usedCurrencies
                 .filter { it != activeCurrencyUpper }
-                .associateWith { iso -> currencySummaries[iso]?.netWorth ?: 0.0 }
+                .associateWith { iso -> currencySummaries[iso]?.netWorthE4 ?: 0L }
 
             val periodExpensesForActive = activeExpenses.filter {
                 it.currencyIso.equals(activeCurrencyUpper, ignoreCase = true) &&
                     it.dateEpochMillis in monthStartMillis..monthEndMillis
             }
 
-            val topCategories = if (activeSummary.periodExpenses > 0.0) {
+            val topCategories = if (activeSummary.periodExpensesE4 > 0L) {
                 periodExpensesForActive
                     .groupBy { it.categoryId }
                     .mapNotNull { (catId, list) ->
                         val cat = categoriesById[catId] ?: return@mapNotNull null
-                        val catSum = list.sumOf { it.amount }
+                        val catSum = list.sumOf { it.amountE4 }
                         CategorySpendBreakdown(
                             category = cat,
-                            amount = catSum,
-                            shareFraction = (catSum / activeSummary.periodExpenses).toFloat().coerceIn(0f, 1f)
+                            amountE4 = catSum,
+                            shareFraction = (catSum.toDouble() / activeSummary.periodExpensesE4.toDouble())
+                                .toFloat().coerceIn(0f, 1f)
                         )
                     }
-                    .sortedByDescending { it.amount }
+                    .sortedByDescending { it.amountE4 }
                     .take(4)
             } else {
                 emptyList()
@@ -212,18 +213,18 @@ class OfflineFirstFinanceRepository @Inject constructor(
 
             DashboardSummary(
                 primaryCurrencyIso = activeCurrencyUpper,
-                totalIncome = activeSummary.totalIncome,
-                totalExpenses = activeSummary.totalExpenses,
-                monthlyIncome = activeSummary.periodIncome,
-                monthlyExpenses = activeSummary.periodExpenses,
-                monthlyCashFlow = activeSummary.periodCashFlow,
-                totalDebtsOwed = activeSummary.totalDebtsOwed,
-                totalLoansReceivable = activeSummary.totalLoansReceivable,
-                netWorth = activeSummary.netWorth,
+                totalIncomeE4 = activeSummary.totalIncomeE4,
+                totalExpensesE4 = activeSummary.totalExpensesE4,
+                monthlyIncomeE4 = activeSummary.periodIncomeE4,
+                monthlyExpensesE4 = activeSummary.periodExpensesE4,
+                monthlyCashFlowE4 = activeSummary.periodCashFlowE4,
+                totalDebtsOwedE4 = activeSummary.totalDebtsOwedE4,
+                totalLoansReceivableE4 = activeSummary.totalLoansReceivableE4,
+                netWorthE4 = activeSummary.netWorthE4,
                 debtToIncomeRatio = activeSummary.debtToIncomeRatio,
-                totalWalletBalances = walletsWithBalance.sumOf { it.balanceFor(activeCurrencyUpper) },
+                totalWalletBalancesE4 = walletsWithBalance.sumOf { it.balanceE4For(activeCurrencyUpper) },
                 walletsCount = wallets.size,
-                secondaryCurrencyBalances = secondaryBalances,
+                secondaryCurrencyBalancesE4 = secondaryBalancesE4,
                 availableCurrencyIsos = usedCurrencies,
                 currencySummaries = currencySummaries,
                 topExpenseCategories = topCategories,
@@ -329,12 +330,12 @@ class OfflineFirstFinanceRepository @Inject constructor(
 
     override suspend fun recordInstallment(
         debtId: Long,
-        paymentAmount: Double,
+        paymentAmountE4: Long,
         paidAtEpochMillis: Long,
         note: String
     ) = debtDao.recordInstallmentTransaction(
         debtId = debtId,
-        paymentAmount = paymentAmount,
+        paymentAmountE4 = paymentAmountE4,
         paidAtEpochMillis = paidAtEpochMillis,
         note = note
     )
@@ -350,8 +351,8 @@ class OfflineFirstFinanceRepository @Inject constructor(
 
     override suspend fun saveWallet(
         wallet: WalletEntity,
-        initialBalancesByCurrency: Map<String, Double>
-    ): Long = walletDao.upsertWalletWithBalances(wallet, initialBalancesByCurrency)
+        initialBalancesE4ByCurrency: Map<String, Long>
+    ): Long = walletDao.upsertWalletWithBalances(wallet, initialBalancesE4ByCurrency)
 
     override suspend fun deleteWallet(walletId: Long) = walletDao.deleteWalletSafely(walletId)
 

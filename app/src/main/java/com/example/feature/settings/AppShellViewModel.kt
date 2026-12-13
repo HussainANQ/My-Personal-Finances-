@@ -39,7 +39,7 @@ data class OnboardingWalletDraft(
     val name: String,
     val walletType: WalletType,
     val platformName: String,
-    val initialBalancesByCurrency: Map<String, Double>,
+    val initialBalancesE4ByCurrency: Map<String, Long>,
     val colorHex: Long,
     val iconKey: String,
     val iconUri: String,
@@ -139,10 +139,10 @@ class AppShellViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             if (walletDraft != null) {
-                val safeBalances = walletDraft.initialBalancesByCurrency.entries
-                    .mapNotNull { (iso, amount) ->
+                val safeBalances = walletDraft.initialBalancesE4ByCurrency.entries
+                    .mapNotNull { (iso, amountE4) ->
                         val cleanIso = iso.trim().uppercase()
-                        if (cleanIso.isBlank()) null else cleanIso to amount.coerceAtLeast(0.0)
+                        if (cleanIso.isBlank()) null else cleanIso to amountE4.coerceAtLeast(0L)
                     }
                     .toMap()
                 financeRepository.saveWallet(
@@ -156,7 +156,7 @@ class AppShellViewModel @Inject constructor(
                         iconHash = walletDraft.iconHash,
                         notes = ""
                     ),
-                    initialBalancesByCurrency = safeBalances
+                    initialBalancesE4ByCurrency = safeBalances
                 )
             }
             preferencesRepository.completeOnboarding(primaryIso, secondaryIsos)

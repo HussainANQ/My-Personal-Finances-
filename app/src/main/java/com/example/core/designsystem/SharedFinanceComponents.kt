@@ -450,7 +450,7 @@ fun RequiredSectionLabel(
 /**
  * Formatted Neumorphic amount text field that reflects [UserPreferences.digitStyle],
  * [UserPreferences.decimalPlaces], live comma thousands grouping separators (`,`),
- * required markers, and optional balance clamping ([maxAmount]).
+ * required markers, and optional balance clamping ([maxAmountE4]).
  */
 @Composable
 fun NeumorphicAmountTextField(
@@ -460,7 +460,7 @@ fun NeumorphicAmountTextField(
     preferences: UserPreferences,
     modifier: Modifier = Modifier,
     required: Boolean = false,
-    maxAmount: Double? = null,
+    maxAmountE4: Long? = null,
     enabled: Boolean = true,
     helperText: String? = null,
     imeAction: ImeAction = ImeAction.Next,
@@ -468,8 +468,8 @@ fun NeumorphicAmountTextField(
     testTag: String? = null
 ) {
     val placeholder = remember(preferences.digitStyle, preferences.decimalPlaces, preferences.groupingEnabled) {
-        LocaleNumberFormatter.formatDecimal(
-            amount = 0.0,
+        LocaleNumberFormatter.formatMoneyDecimal(
+            amountE4 = 0L,
             digitStyle = preferences.digitStyle,
             decimalPlaces = preferences.decimalPlaces,
             groupingEnabled = preferences.groupingEnabled
@@ -498,7 +498,7 @@ fun NeumorphicAmountTextField(
                 InputLimits.sanitizeClampedAmountInput(
                     rawInput = raw,
                     decimalPlaces = preferences.decimalPlaces,
-                    maxAmount = maxAmount
+                    maxAmountE4 = maxAmountE4
                 )
             )
         },
@@ -535,7 +535,7 @@ fun NeumorphicAmountWithCurrencyRow(
     currencyTestTag: String,
     modifier: Modifier = Modifier,
     required: Boolean = true,
-    maxAmount: Double? = null,
+    maxAmountE4: Long? = null,
     amountEnabled: Boolean = true,
     amountHelperText: String? = null
 ) {
@@ -561,7 +561,7 @@ fun NeumorphicAmountWithCurrencyRow(
             onValueChange = onAmountChange,
             label = amountLabel,
             required = required,
-            maxAmount = maxAmount,
+            maxAmountE4 = maxAmountE4,
             enabled = amountEnabled,
             helperText = amountHelperText,
             preferences = preferences,

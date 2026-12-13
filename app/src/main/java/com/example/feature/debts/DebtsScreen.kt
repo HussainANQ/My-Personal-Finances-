@@ -1,5 +1,6 @@
 package com.example.feature.debts
 
+import com.example.core.money.Money
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -316,11 +317,11 @@ fun DebtsScreen(
             debtWithInstallments = target,
             preferences = prefs,
             onDismiss = { activeInstallmentDebt = null },
-            onSubmit = { amount, note ->
+            onSubmit = { amountE4, note ->
                 viewModel.onEvent(
                     DebtsUiEvent.RecordInstallment(
                         debtId = target.debt.id,
-                        paymentAmount = amount,
+                        paymentAmountE4 = amountE4,
                         note = note
                     )
                 )
@@ -533,7 +534,7 @@ private fun DebtsSummaryRow(
                     )
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = uiState.totalDebtsRemainingSummary,
+                            amountE4 = uiState.totalDebtsRemainingSummaryE4,
                             currencyIso = summaryIso,
                             preferences = prefs
                         ),
@@ -558,7 +559,7 @@ private fun DebtsSummaryRow(
                     )
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = uiState.totalLoansRemainingSummary,
+                            amountE4 = uiState.totalLoansRemainingSummaryE4,
                             currencyIso = summaryIso,
                             preferences = prefs
                         ),
@@ -572,9 +573,9 @@ private fun DebtsSummaryRow(
         }
 
         val otherTotals = if (uiState.selectedTab == DebtType.DEBT_OWED) {
-            uiState.otherDebtsTotalsByCurrency
+            uiState.otherDebtsTotalsE4ByCurrency
         } else {
-            uiState.otherLoansTotalsByCurrency
+            uiState.otherLoansTotalsE4ByCurrency
         }
         val pillAccent = if (uiState.selectedTab == DebtType.DEBT_OWED) neuColors.coral else neuColors.emerald
 
@@ -585,10 +586,10 @@ private fun DebtsSummaryRow(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                otherTotals.forEach { (iso, amount) ->
+                otherTotals.forEach { (iso, amountE4) ->
                     val info = CurrencyCatalog.findByIso(iso)
                     val formatted = LocaleNumberFormatter.formatCurrency(
-                        amount = amount,
+                        amountE4 = amountE4,
                         currencyIso = iso,
                         preferences = prefs
                     )
@@ -707,9 +708,9 @@ private fun DebtLedgerCard(
     val debt = item.debt
     var showHistory by remember { mutableStateOf(false) }
 
-    val paidAmount = (debt.principalAmount - debt.remainingAmount).coerceAtLeast(0.0)
-    val payoffFraction = if (debt.principalAmount > 0.0) {
-        (paidAmount / debt.principalAmount).toFloat().coerceIn(0f, 1f)
+    val paidAmountE4 = (debt.principalAmountE4 - debt.remainingAmountE4).coerceAtLeast(0L)
+    val payoffFraction = if (debt.principalAmountE4 > 0L) {
+        (paidAmountE4.toDouble() / debt.principalAmountE4.toDouble()).toFloat().coerceIn(0f, 1f)
     } else {
         1f
     }
@@ -788,7 +789,7 @@ private fun DebtLedgerCard(
                 } else {
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = debt.remainingAmount,
+                            amountE4 = debt.remainingAmountE4,
                             currencyIso = debt.currencyIso,
                             preferences = preferences
                         ),
@@ -810,7 +811,7 @@ private fun DebtLedgerCard(
                 SymbolAwareText(
                     text = "${strings.paidProgressLabel}: ${
                         LocaleNumberFormatter.formatCurrency(
-                            amount = paidAmount,
+                            amountE4 = paidAmountE4,
                             currencyIso = debt.currencyIso,
                             preferences = preferences
                         )
@@ -821,7 +822,7 @@ private fun DebtLedgerCard(
                 SymbolAwareText(
                     text = "${strings.principalLabel}: ${
                         LocaleNumberFormatter.formatCurrency(
-                            amount = debt.principalAmount,
+                            amountE4 = debt.principalAmountE4,
                             currencyIso = debt.currencyIso,
                             preferences = preferences
                         )
@@ -930,9 +931,9 @@ private fun DebtDetailPane(
     val neuColors = LocalNeumorphicColors.current
     val debt = item.debt
     val accent = if (debt.type == DebtType.DEBT_OWED) neuColors.coral else neuColors.emerald
-    val paidAmount = (debt.principalAmount - debt.remainingAmount).coerceAtLeast(0.0)
-    val payoffFraction = if (debt.principalAmount > 0.0) {
-        (paidAmount / debt.principalAmount).toFloat().coerceIn(0f, 1f)
+    val paidAmountE4 = (debt.principalAmountE4 - debt.remainingAmountE4).coerceAtLeast(0L)
+    val payoffFraction = if (debt.principalAmountE4 > 0L) {
+        (paidAmountE4.toDouble() / debt.principalAmountE4.toDouble()).toFloat().coerceIn(0f, 1f)
     } else {
         1f
     }
@@ -962,7 +963,7 @@ private fun DebtDetailPane(
                 }
                 SymbolAwareText(
                     text = LocaleNumberFormatter.formatCurrency(
-                        amount = debt.remainingAmount,
+                        amountE4 = debt.remainingAmountE4,
                         currencyIso = debt.currencyIso,
                         preferences = preferences
                     ),
@@ -996,7 +997,7 @@ private fun DebtDetailPane(
                 SymbolAwareText(
                     text = "${strings.paidProgressLabel}: ${
                         LocaleNumberFormatter.formatCurrency(
-                            amount = paidAmount,
+                            amountE4 = paidAmountE4,
                             currencyIso = debt.currencyIso,
                             preferences = preferences
                         )
@@ -1007,7 +1008,7 @@ private fun DebtDetailPane(
                 SymbolAwareText(
                     text = "${strings.principalLabel}: ${
                         LocaleNumberFormatter.formatCurrency(
-                            amount = debt.principalAmount,
+                            amountE4 = debt.principalAmountE4,
                             currencyIso = debt.currencyIso,
                             preferences = preferences
                         )
@@ -1128,7 +1129,7 @@ private fun InstallmentsHistoryList(
                 }
                 SymbolAwareText(
                     text = LocaleNumberFormatter.formatCurrency(
-                        amount = inst.paymentAmount,
+                        amountE4 = inst.paymentAmountE4,
                         currencyIso = item.debt.currencyIso,
                         preferences = preferences
                     ),
@@ -1147,7 +1148,7 @@ fun RecordInstallmentSheet(
     debtWithInstallments: DebtWithInstallments,
     preferences: UserPreferences,
     onDismiss: () -> Unit,
-    onSubmit: (amount: Double, note: String) -> Unit
+    onSubmit: (amountE4: Long, note: String) -> Unit
 ) {
     val strings = LocalAppStrings.current
     val neuColors = LocalNeumorphicColors.current
@@ -1199,7 +1200,7 @@ fun RecordInstallmentSheet(
                     )
                     SymbolAwareText(
                         text = LocaleNumberFormatter.formatCurrency(
-                            amount = debt.remainingAmount,
+                            amountE4 = debt.remainingAmountE4,
                             currencyIso = debt.currencyIso,
                             preferences = preferences
                         ),
@@ -1218,10 +1219,10 @@ fun RecordInstallmentSheet(
                 label = "${strings.installmentAmountLabel} (${debt.currencyIso})",
                 preferences = preferences,
                 required = true,
-                maxAmount = debt.remainingAmount,
+                maxAmountE4 = debt.remainingAmountE4,
                 helperText = "${strings.maxAllowedLabel}: ${
                     LocaleNumberFormatter.formatCurrency(
-                        amount = debt.remainingAmount,
+                        amountE4 = debt.remainingAmountE4,
                         currencyIso = debt.currencyIso,
                         preferences = preferences
                     )
@@ -1239,14 +1240,14 @@ fun RecordInstallmentSheet(
                     0.5 to "50%",
                     1.0 to strings.payFullAmount
                 ).forEach { (fraction, label) ->
-                    val presetValue = debt.remainingAmount * fraction
+                    val presetValueE4 = Money.convert(debt.remainingAmountE4, fraction) ?: debt.remainingAmountE4
                     NeumorphicCategoryPill(
                         label = label,
                         selected = false,
                         selectedColor = accent,
                         onClick = {
                             amountText = LocaleNumberFormatter.formatRawEditableAmount(
-                                value = presetValue,
+                                amountE4 = presetValueE4,
                                 decimalPlaces = preferences.decimalPlaces
                             )
                             validationError = null
@@ -1271,11 +1272,11 @@ fun RecordInstallmentSheet(
                 accentColor = neuColors.emerald,
                 onCancel = onDismiss,
                 onSave = {
-                    val amount = amountText.replace(",", "").toDoubleOrNull() ?: 0.0
-                    if (amount <= 0.0) {
+                    val amountE4 = Money.parseOrZero(amountText)
+                    if (amountE4 <= 0L) {
                         validationError = strings.validationPositiveAmountError
                     } else {
-                        onSubmit(amount.coerceAtMost(debt.remainingAmount), note.take(InputLimits.MAX_NOTES_LENGTH))
+                        onSubmit(amountE4.coerceAtMost(debt.remainingAmountE4), note.take(InputLimits.MAX_NOTES_LENGTH))
                     }
                 },
                 saveTestTag = "save_installment_button",

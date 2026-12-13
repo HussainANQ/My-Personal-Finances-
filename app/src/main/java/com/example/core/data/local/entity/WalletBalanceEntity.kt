@@ -27,6 +27,7 @@ data class WalletBalanceEntity(
     @ColumnInfo(name = "currency_iso")
     val currencyIso: String,
 
-    @ColumnInfo(name = "initial_balance")
-    val initialBalance: Double = 0.0
+    /** Opening balance in internal units (1/10,000 of the currency unit); see [com.example.core.money.Money]. */
+    @ColumnInfo(name = "initial_balance_e4")
+    val initialBalanceE4: Long = 0L
 )

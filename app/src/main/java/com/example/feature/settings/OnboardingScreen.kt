@@ -1,5 +1,6 @@
 package com.example.feature.settings
 
+import com.example.core.money.Money
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -376,12 +377,8 @@ fun OnboardingScreen(
                                                 stepError = strings.validationRequiredError
                                             } else {
                                                 val parsedBalances = activeCurrencies.associateWith { iso ->
-                                                    balanceTextsByCurrency[iso]
-                                                        .orEmpty()
-                                                        .replace(",", "")
-                                                        .toDoubleOrNull()
-                                                        ?.coerceAtLeast(0.0)
-                                                        ?: 0.0
+                                                    Money.parseOrZero(balanceTextsByCurrency[iso].orEmpty())
+                                                        .coerceAtLeast(0L)
                                                 }
                                                 val iconKey = when (walletType) {
                                                     WalletType.CASH -> "account_balance_wallet"
@@ -395,7 +392,7 @@ fun OnboardingScreen(
                                                         name = cleanName,
                                                         walletType = walletType,
                                                         platformName = platformName,
-                                                        initialBalancesByCurrency = parsedBalances,
+                                                        initialBalancesE4ByCurrency = parsedBalances,
                                                         colorHex = walletColorHex,
                                                         iconKey = iconKey,
                                                         iconUri = walletIconUri,

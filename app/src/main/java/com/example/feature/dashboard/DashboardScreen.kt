@@ -163,7 +163,7 @@ fun DashboardScreen(
                             DashboardWalletSetupPromptCard(onOpenWallets = onOpenWallets)
                         }
                     }
-                    if (summary.secondaryCurrencyBalances.isNotEmpty()) {
+                    if (summary.secondaryCurrencyBalancesE4.isNotEmpty()) {
                         item(key = "secondary_right") {
                             SecondaryCurrenciesCard(
                                 uiState = uiState,
@@ -177,7 +177,7 @@ fun DashboardScreen(
                         }
                     }
                     if (summary.walletsCount == 0 &&
-                        summary.secondaryCurrencyBalances.isEmpty() &&
+                        summary.secondaryCurrencyBalancesE4.isEmpty() &&
                         summary.topExpenseCategories.isEmpty()
                     ) {
                         item(key = "wallets_empty_right") {
@@ -241,7 +241,7 @@ fun DashboardScreen(
                             DashboardWalletSetupPromptCard(onOpenWallets = onOpenWallets)
                         }
                     }
-                    if (summary.secondaryCurrencyBalances.isNotEmpty()) {
+                    if (summary.secondaryCurrencyBalancesE4.isNotEmpty()) {
                         item(key = "secondary_currencies") {
                             SecondaryCurrenciesCard(
                                 uiState = uiState,
@@ -416,7 +416,7 @@ private fun NetWorthHeroCard(
             }
 
             val formattedNetWorth = LocaleNumberFormatter.formatCurrency(
-                amount = summary.netWorth,
+                amountE4 = summary.netWorthE4,
                 currencyIso = activeIso,
                 preferences = prefs
             )
@@ -431,7 +431,7 @@ private fun NetWorthHeroCard(
                 SymbolAwareText(
                     text = displayText,
                     style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                    color = if (summary.netWorth >= 0) neuColors.textPrimary else neuColors.coral
+                    color = if (summary.netWorthE4 >= 0L) neuColors.textPrimary else neuColors.coral
                 )
             }
         }
@@ -477,7 +477,7 @@ private fun IncomeExpenseStatsRow(uiState: DashboardUiState) {
                 }
                 SymbolAwareText(
                     text = LocaleNumberFormatter.formatCurrency(
-                        amount = summary.monthlyIncome,
+                        amountE4 = summary.monthlyIncomeE4,
                         currencyIso = activeIso,
                         preferences = prefs
                     ),
@@ -516,7 +516,7 @@ private fun IncomeExpenseStatsRow(uiState: DashboardUiState) {
                 }
                 SymbolAwareText(
                     text = LocaleNumberFormatter.formatCurrency(
-                        amount = summary.monthlyExpenses,
+                        amountE4 = summary.monthlyExpensesE4,
                         currencyIso = activeIso,
                         preferences = prefs
                     ),
@@ -579,7 +579,7 @@ private fun DebtToIncomeCard(uiState: DashboardUiState) {
                 SymbolAwareText(
                     text = "${strings.debtsOwedShort}: ${
                         LocaleNumberFormatter.formatCurrency(
-                            amount = summary.totalDebtsOwed,
+                            amountE4 = summary.totalDebtsOwedE4,
                             currencyIso = activeIso,
                             preferences = prefs
                         )
@@ -590,7 +590,7 @@ private fun DebtToIncomeCard(uiState: DashboardUiState) {
                 SymbolAwareText(
                     text = "${strings.loansReceivableShort}: ${
                         LocaleNumberFormatter.formatCurrency(
-                            amount = summary.totalLoansReceivable,
+                            amountE4 = summary.totalLoansReceivableE4,
                             currencyIso = activeIso,
                             preferences = prefs
                         )
@@ -659,12 +659,12 @@ private fun DashboardWalletsCard(
             ) {
                 SymbolAwareText(
                     text = LocaleNumberFormatter.formatCurrency(
-                        amount = summary.totalWalletBalances,
+                        amountE4 = summary.totalWalletBalancesE4,
                         currencyIso = activeIso,
                         preferences = prefs
                     ),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (summary.totalWalletBalances >= 0.0) neuColors.emerald else neuColors.coral
+                    color = if (summary.totalWalletBalancesE4 >= 0L) neuColors.emerald else neuColors.coral
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -750,10 +750,10 @@ private fun SecondaryCurrenciesCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                uiState.summary.secondaryCurrencyBalances.forEach { (iso, balance) ->
+                uiState.summary.secondaryCurrencyBalancesE4.forEach { (iso, balance) ->
                     val info = CurrencyCatalog.findByIso(iso)
                     val formatted = LocaleNumberFormatter.formatCurrency(
-                        amount = balance,
+                        amountE4 = balance,
                         currencyIso = iso,
                         preferences = prefs
                     )
@@ -812,7 +812,7 @@ private fun TopCategoriesCard(uiState: DashboardUiState) {
                         }
                         SymbolAwareText(
                             text = LocaleNumberFormatter.formatCurrency(
-                                amount = breakdown.amount,
+                                amountE4 = breakdown.amountE4,
                                 currencyIso = activeIso,
                                 preferences = prefs
                             ),

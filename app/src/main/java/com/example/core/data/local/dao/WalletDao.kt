@@ -39,7 +39,7 @@ interface WalletDao {
     @Transaction
     suspend fun upsertWalletWithBalances(
         wallet: WalletEntity,
-        initialBalancesByCurrency: Map<String, Double>
+        initialBalancesE4ByCurrency: Map<String, Long>
     ): Long {
         val resolvedId = if (wallet.id == 0L) {
             insertWallet(wallet)
@@ -48,12 +48,12 @@ interface WalletDao {
             wallet.id
         }
         deleteBalancesForWallet(resolvedId)
-        val entities = initialBalancesByCurrency.entries
+        val entities = initialBalancesE4ByCurrency.entries
             .map { (iso, amt) ->
                 WalletBalanceEntity(
                     walletId = resolvedId,
                     currencyIso = iso.trim().uppercase(),
-                    initialBalance = amt.coerceAtLeast(0.0)
+                    initialBalanceE4 = amt.coerceAtLeast(0L)
                 )
             }
             .filter { it.currencyIso.isNotBlank() }

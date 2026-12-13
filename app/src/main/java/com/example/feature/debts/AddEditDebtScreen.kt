@@ -1,5 +1,6 @@
 package com.example.feature.debts
 
+import com.example.core.money.Money
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -106,7 +107,7 @@ fun AddEditDebtScreen(
             counterparty = existingDebt.counterpartyName
             type = existingDebt.type
             principalText = LocaleNumberFormatter.formatRawEditableAmount(
-                existingDebt.principalAmount,
+                existingDebt.principalAmountE4,
                 prefs.decimalPlaces
             )
             currencyIso = existingDebt.currencyIso
@@ -170,7 +171,7 @@ fun AddEditDebtScreen(
         }
     }
     val effectiveCurrency = currencyIso.ifBlank { prefs.primaryCurrencyIso }
-    val parsedPrincipal = principalText.replace(",", "").toDoubleOrNull() ?: 0.0
+    val parsedPrincipalE4 = Money.parseOrZero(principalText)
 
     Column(
         modifier = modifier
@@ -320,7 +321,7 @@ fun AddEditDebtScreen(
                             )
                             SymbolAwareText(
                                 text = LocaleNumberFormatter.formatCurrency(
-                                    amount = parsedPrincipal,
+                                    amountE4 = parsedPrincipalE4,
                                     currencyIso = effectiveCurrency,
                                     preferences = prefs
                                 ),
@@ -365,18 +366,18 @@ fun AddEditDebtScreen(
                     saveTestTag = "save_debt_button",
                     modifier = Modifier.widthIn(max = adaptiveFormMaxWidth(widthBucket)),
                     onSave = {
-                        val principal = principalText.replace(",", "").toDoubleOrNull() ?: 0.0
+                        val principalE4 = Money.parseOrZero(principalText)
                         val targetCurrency = currencyIso.ifBlank { prefs.primaryCurrencyIso }
                         when {
                             counterparty.isBlank() -> validationError = strings.validationRequiredError
-                            principal <= 0.0 -> validationError = strings.validationPositiveAmountError
+                            principalE4 <= 0L -> validationError = strings.validationPositiveAmountError
                             else -> {
                                 viewModel.onEvent(
                                     DebtsUiEvent.SaveDebt(
                                         id = debtId ?: 0L,
                                         counterpartyName = counterparty,
                                         type = type,
-                                        principalAmount = principal,
+                                        principalAmountE4 = principalE4,
                                         currencyIso = targetCurrency,
                                         dueDateEpochMillis = dueDateMillis,
                                         notes = notes

@@ -10,7 +10,7 @@ import androidx.room.PrimaryKey
  * dynamic [categoryId] reference, and soft-delete metadata.
  *
  * 1. Input Data:
- *    Receives expense details from the Expense entry sheet ([title], [amount], [currencyIso],
+ *    Receives expense details from the Expense entry sheet ([title], [amountE4], [currencyIso],
  *    [categoryId], [dateEpochMillis], [receiptUri] from Android Photo Picker, [notes]) and
  *    deletion lifecycle flags ([isDeleted], [deletedAt]).
  * 2. Processing & Transformation:
@@ -40,8 +40,9 @@ data class ExpenseEntity(
     @ColumnInfo(name = "title")
     val title: String,
 
-    @ColumnInfo(name = "amount")
-    val amount: Double,
+    /** Amount in internal units (1/10,000 of the currency unit); see [com.example.core.money.Money]. */
+    @ColumnInfo(name = "amount_e4")
+    val amountE4: Long,
 
     @ColumnInfo(name = "currency_iso")
     val currencyIso: String = "SAR",

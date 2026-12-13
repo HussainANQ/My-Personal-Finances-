@@ -7,6 +7,8 @@ import com.example.core.data.local.entity.HorizontalPlacement
 import com.example.core.data.local.entity.TimePeriodFilter
 import com.example.core.data.preferences.UserPreferences
 import com.example.core.money.Money
+import java.math.BigDecimal
+import java.math.MathContext
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -28,6 +30,12 @@ private const val PDI = "\u2069"
  * and remain intact regardless of whether [AppLanguage] is Arabic or English.
  */
 object LocaleNumberFormatter {
+
+    /** Most fractional digits an exchange-rate field accepts. */
+    private const val MAX_RATE_DECIMALS = 12
+
+    /** Rates below this are formatted by significant digits instead of a fixed 6 decimals. */
+    private const val TINY_RATE_THRESHOLD = 0.001
 
     private val latinSymbols = DecimalFormatSymbols(Locale.US).apply {
         decimalSeparator = '.'
@@ -112,8 +120,8 @@ object LocaleNumberFormatter {
      * Sanitizes user-typed exchange rate strings allowing up to [maxDecimals] fractional digits
      * even when the display currency decimal preference is set to 0.
      */
-    fun sanitizeExchangeRateInput(input: String, maxDecimals: Int = 6): String {
-        val clampedDecimals = maxDecimals.coerceIn(1, 6)
+    fun sanitizeExchangeRateInput(input: String, maxDecimals: Int = MAX_RATE_DECIMALS): String {
+        val clampedDecimals = maxDecimals.coerceIn(1, MAX_RATE_DECIMALS)
         val normalized = toAsciiDigits(input)
         val out = StringBuilder()
         var hasDot = false
@@ -146,6 +154,17 @@ object LocaleNumberFormatter {
      */
     fun formatExchangeRateEditable(rate: Double): String {
         if (rate <= 0.0 || !rate.isFinite()) return ""
+        if (rate < TINY_RATE_THRESHOLD) {
+            // A fixed 6 decimals would collapse very small rates (e.g. 1 IRR in USD) to zero, so keep
+            // 6 significant digits, limited to what the input field accepts.
+            val significant = BigDecimal(rate).round(MathContext(6, RoundingMode.HALF_UP))
+            val capped = if (significant.scale() > MAX_RATE_DECIMALS) {
+                significant.setScale(MAX_RATE_DECIMALS, RoundingMode.HALF_UP)
+            } else {
+                significant
+            }
+            return if (capped.signum() == 0) "" else capped.stripTrailingZeros().toPlainString()
+        }
         val formatted = String.format(Locale.US, "%.6f", rate)
         return formatted.trimEnd('0').trimEnd('.')
     }

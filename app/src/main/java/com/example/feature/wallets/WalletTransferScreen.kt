@@ -197,6 +197,11 @@ fun WalletTransferScreen(
         }
     }
 
+    LaunchedEffect(movementType) {
+        // The converted amount only belongs to the exchange mode; never carry it into other modes.
+        if (movementType != WalletMovementType.EXCHANGE) targetAmountText = ""
+    }
+
     LaunchedEffect(movementType, sourceBalance, effectiveCurrency, prefs.decimalPlaces) {
         if (movementType != WalletMovementType.RECEIVE && amountText.isNotBlank()) {
             val currentVal = Money.parseOrZero(amountText)
@@ -209,11 +214,15 @@ fun WalletTransferScreen(
                 amountText = clamped
                 val clampedNum = Money.parseOrZero(clamped)
                 val rateNum = rateText.replace(",", "").toDoubleOrNull() ?: 0.0
-                if (movementType == WalletMovementType.EXCHANGE && clampedNum > 0L && rateNum > 0.0) {
-                    targetAmountText = LocaleNumberFormatter.formatRawEditableAmount(
-                        Money.convert(clampedNum, rateNum) ?: 0L,
-                        prefs.decimalPlaces
-                    )
+                if (movementType == WalletMovementType.EXCHANGE) {
+                    targetAmountText = if (clampedNum > 0L && rateNum > 0.0) {
+                        LocaleNumberFormatter.formatRawEditableAmount(
+                            Money.convert(clampedNum, rateNum) ?: 0L,
+                            prefs.decimalPlaces
+                        )
+                    } else {
+                        ""
+                    }
                 }
             }
         }
@@ -485,7 +494,9 @@ fun WalletTransferScreen(
                                 required = true,
                                 showCounter = false,
                                 placeholder = ratePlaceholder,
-                                helperText = "1 $effectiveCurrency = ${rateText.ifBlank { "?" }} $effectiveTargetCurrency",
+                                helperText = "${LocaleNumberFormatter.applyDigitStyle("1", prefs.digitStyle)} $effectiveCurrency = " +
+                                    "${LocaleNumberFormatter.applyDigitStyle(rateText.ifBlank { "?" }, prefs.digitStyle)} " +
+                                    effectiveTargetCurrency,
                                 keyboardOptions = rateKeyboard,
                                 imeAction = ImeAction.Next,
                                 visualTransformation = rateVisual,
@@ -679,7 +690,9 @@ fun WalletTransferScreen(
                             }
                             if (parsedRate > 0.0) {
                                 SymbolAwareText(
-                                    text = "1 $effectiveCurrency = ${LocaleNumberFormatter.formatExchangeRateEditable(parsedRate)} $effectiveTargetCurrency",
+                                    text = "${LocaleNumberFormatter.applyDigitStyle("1", prefs.digitStyle)} $effectiveCurrency = " +
+                                        "${LocaleNumberFormatter.applyDigitStyle(LocaleNumberFormatter.formatExchangeRateEditable(parsedRate), prefs.digitStyle)} " +
+                                        effectiveTargetCurrency,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = neuColors.textSecondary
                                 )

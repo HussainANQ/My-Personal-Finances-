@@ -13,9 +13,15 @@ import org.robolectric.annotation.Config
 class ExampleRobolectricTest {
 
   @Test
-  fun `read string from context`() {
+  fun `app name resolves in English by default`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val appName = context.getString(R.string.app_name)
-    assertEquals("شؤوني المالية", appName)
+    assertEquals("My Personal Finances", context.getString(R.string.app_name))
+  }
+
+  @Test
+  @Config(qualifiers = "ar")
+  fun `app name resolves in Arabic when the device locale is Arabic`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    assertEquals("شؤوني المالية", context.getString(R.string.app_name))
   }
 }

@@ -657,6 +657,11 @@ class ExampleUnitTest {
         assertEquals("3.75", LocaleNumberFormatter.sanitizeExchangeRateInput("٣.٧٥"))
         assertEquals("0.27027", LocaleNumberFormatter.formatExchangeRateEditable(0.270270))
         assertEquals("3.75", LocaleNumberFormatter.formatExchangeRateEditable(3.75))
+        // Very small rates keep their significant digits instead of collapsing to an empty string.
+        assertEquals("0.0000000238", LocaleNumberFormatter.formatExchangeRateEditable(2.38e-8))
+        assertEquals("0.000123456", LocaleNumberFormatter.formatExchangeRateEditable(0.000123456))
+        assertEquals("0.0000000238", LocaleNumberFormatter.sanitizeExchangeRateInput("0.0000000238"))
+        assertEquals("", LocaleNumberFormatter.formatExchangeRateEditable(1e-15))
 
         assertTrue(EnglishStrings.exchange.exchangeCurrencyTitle.isNotBlank())
         assertTrue(ArabicStrings.exchange.exchangeCurrencyTitle.isNotBlank())

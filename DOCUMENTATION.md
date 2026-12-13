@@ -10,7 +10,7 @@
 2. [Tech Stack, Build Configuration & Dependencies](#2-tech-stack-build-configuration--dependencies)
 3. [Project Structure & Modular Package Layout](#3-project-structure--modular-package-layout)
 4. [Architecture & Reactive Data Flow](#4-architecture--reactive-data-flow)
-5. [Database Schema (Room v6) & Preferences (DataStore)](#5-database-schema-room-v6--preferences-datastore)
+5. [Database Schema (Room v7) & Preferences (DataStore)](#5-database-schema-room-v7--preferences-datastore)
 6. [Financial Calculations, Currency Exchange & Validation Rules](#6-financial-calculations-currency-exchange--validation-rules)
 7. [Localization, RTL/LTR Mirroring & Number Formatting](#7-localization-rtlltr-mirroring--number-formatting)
 8. [Design System, Neumorphism, Adaptive Layouts & Visual Assets](#8-design-system-neumorphism-adaptive-layouts--visual-assets)
@@ -99,7 +99,7 @@ app/src/main/
     │   │   ├── local/
     │   │   │   ├── entity/              # 9 Room entities + FinanceEnums + @Relation models
     │   │   │   ├── dao/                 # CategoryDao, SubcategoryDao, IncomeDao, ExpenseDao, DebtDao, WalletDao
-    │   │   │   └── db/                  # FinanceDatabase (v6) & FinanceTypeConverters
+    │   │   │   └── db/                  # FinanceDatabase (v7) & FinanceTypeConverters
     │   │   ├── preferences/             # UserPreferences & UserPreferencesRepository (DataStore)
     │   │   └── repository/              # FinanceRepository, OfflineFirstFinanceRepository, WalletBalanceCalculator
     │   ├── di/                          # DatabaseModule (Room, MIGRATION_5_6, DAOs, DataStore) & RepositoryModule
@@ -154,7 +154,7 @@ The application implements **MVVM + Repository Pattern (Clean Offline-First Arch
 | **`subcategories`** | `SubcategoryEntity` | `id`, `category_id`, `name_en`, `name_ar`, `created_at` | `ForeignKey.CASCADE` on `categories.id`; deleting individually clears `subcategory_id` on linked rows. Joined via `CategoryWithSubcategories`. |
 | **`wallets`** | `WalletEntity` | `id`, `name`, `wallet_type` (`CASH` \| `BANK_ACCOUNT` \| `DIGITAL_WALLET`), `platform_name`, `color_hex`, `icon_key`, `icon_uri`, `icon_hash`, `notes`, `created_at` | Indexed on `wallet_type`. Stores SHA-256 `icon_hash` for duplicate-icon detection. `deleteWalletSafely` unlinks ledger items and removes balances & transfers. |
 | **`wallet_balances`** | `WalletBalanceEntity` | `id`, `wallet_id`, `currency_iso`, `initial_balance_e4` | Unique composite index on `(wallet_id, currency_iso)`. Stores starting balances for primary and secondary currencies per wallet. |
-| **`wallet_transfers`** | `WalletTransferEntity` | `id`, `wallet_id`, `destination_wallet_id`, `movement_type` (`RECEIVE` \| `SEND` \| `TRANSFER` \| `EXCHANGE`), `amount_e4`, `currency_iso`, `target_currency_iso`, `target_amount_e4`, `exchange_rate`, `platform_name`, `counterparty_name`, `transaction_id`, `date_epoch_millis`, `notes`, `created_at` | Indexed on `wallet_id`, `destination_wallet_id`, `date_epoch_millis`. `MIGRATION_5_6` added `target_currency_iso`, `target_amount`, and `exchange_rate`. |
+| **`wallet_transfers`** | `WalletTransferEntity` | `id`, `wallet_id`, `destination_wallet_id`, `movement_type` (`RECEIVE` \| `SEND` \| `TRANSFER` \| `EXCHANGE`), `amount_e4`, `currency_iso`, `target_currency_iso`, `target_amount_e4`, `exchange_rate`, `platform_name`, `counterparty_name`, `transaction_id`, `date_epoch_millis`, `notes`, `created_at` | Indexed on `wallet_id`, `destination_wallet_id`, `date_epoch_millis`. `MIGRATION_5_6` added `target_currency_iso`, `target_amount`, and `exchange_rate`; version 7 renamed `target_amount` to `target_amount_e4` (integer minor units, no migration: the database is recreated on upgrade). |
 | **`debts`** | `DebtEntity` | `id`, `counterparty_name`, `type` (`DEBT_OWED` \| `LOAN_RECEIVABLE`), `principal_amount_e4`, `remaining_amount_e4`, `currency_iso`, `due_date_epoch_millis`, `notes`, `is_settled`, `created_at` | Indexed on `(type, is_settled)` and `due_date_epoch_millis`. |
 | **`debt_installments`** | `DebtInstallmentEntity` | `id`, `debt_id`, `payment_amount_e4`, `paid_at_epoch_millis`, `note` | `ForeignKey.CASCADE` on `debts.id`. Logged atomically with `remaining_amount_e4` / `is_settled` updates inside `DebtDao.recordInstallmentTransaction`. |
 
@@ -329,15 +329,20 @@ Managed in `FinanceNavigation.kt` using `@Serializable` type-safe Navigation Com
 
 ## 12. Testing & Verification
 
-Unit tests live in `app/src/test/java/com/example/ExampleUnitTest.kt` and run on the JVM using JUnit 4, `kotlinx-coroutines-test`, and in-memory fake DAOs:
+Unit tests live in `app/src/test/java/com/example/` and run on the JVM using JUnit 4, `kotlinx-coroutines-test`, and in-memory fake DAOs:
 
 ```bash
+./gradlew :app:testDebugUnitTest
 ./gradlew :app:testDebugUnitTest --tests "com.example.ExampleUnitTest"
 ```
+
+- `ExampleUnitTest` – formatting, input limits, balances, dashboard math (suites below).
+- `MoneyTest` – the `Money` integer minor-unit helpers (parsing, HALF_UP/DOWN rendering, conversion, exact edit-form round trip).
+- `ExampleRobolectricTest` – resource lookups under Robolectric; the Arabic app name needs `@Config(qualifiers = "ar")` because the default locale is English.
 
 ### Verified Test Suites
 - **Number & Bidi Formatting:** Latin vs Arabic-Indic digits, `0`/`1`/`2` decimals, symbol/sign left/right invariance across language switches, `\u2066...\u2069` isolation, and `U+20C1` Saudi Riyal mapping.
 - **Date, Time & Periods:** `mergeDateWithExistingTime`, `updateTimeKeepingDate`, `startOfDayMillis`, and `periodBoundsMillis` across `Saturday`/`Sunday`/`Monday` week starts.
-- **Input Limits & FX:** `MAX_TITLE_OR_NAME_LENGTH` (99), `MAX_NOTES_LENGTH` (999), balance clamping (`sanitizeClampedAmountInput`), and 6-decimal FX rate sanitization.
+- **Input Limits & FX:** `MAX_TITLE_OR_NAME_LENGTH` (99), `MAX_NOTES_LENGTH` (999), balance clamping (`sanitizeClampedAmountInput`), and FX rate sanitization (up to 12 decimals; very small rates keep 6 significant digits).
 - **Category & Wallet Integrity:** Unique default Expense/Income category seeding with subcategories, `WalletImageColorExtractor` dominant-color clustering & collision avoidance.
 - **Financial Math:** Multi-currency wallet balance arithmetic, `DashboardSummary` Net Worth & DTI computation, and same-wallet / cross-wallet currency exchange reconciliation.

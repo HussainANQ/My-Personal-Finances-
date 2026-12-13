@@ -188,10 +188,7 @@ fun AddEditWalletScreen(
             balanceTextsByCurrency.clear()
             existingWalletEntry.initialBalancesE4ByCurrency.forEach { (iso, bal) ->
                 if (bal > 0L) {
-                    balanceTextsByCurrency[iso] = LocaleNumberFormatter.formatRawEditableAmount(
-                        bal,
-                        prefs.decimalPlaces
-                    )
+                    balanceTextsByCurrency[iso] = LocaleNumberFormatter.formatExactEditableAmount(bal)
                 }
             }
             initialized = true

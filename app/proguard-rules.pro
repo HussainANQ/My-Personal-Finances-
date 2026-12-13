@@ -1,21 +1,27 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# R8 / ProGuard rules for release builds (isMinifyEnabled = true).
+# Room, Hilt/Dagger, Compose, Coil, DataStore and kotlinx-serialization ship their own consumer
+# rules; only app-specific needs are listed here.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Readable crash reports: keep line numbers, hide the original file name. Upload the generated
+# mapping file (app/build/outputs/mapping/release/mapping.txt) with each release so stack traces
+# can be de-obfuscated.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Generic attributes needed by annotations, generics and nested types.
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Enums are persisted by name (Room TypeConverters and DataStore preferences use name/valueOf), so
+# their constants and valueOf/values must never be renamed or removed.
+-keep enum com.example.core.data.local.entity.** { *; }
+
+# Type-safe Navigation routes are @Serializable classes whose generated serializers are looked up at
+# runtime (standard kotlinx-serialization rules, scoped to this app).
+-dontnote kotlinx.serialization.AnnotationsKt
+-keep,includedescriptorclasses class com.example.**$$serializer { *; }
+-keepclassmembers class com.example.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.example.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}

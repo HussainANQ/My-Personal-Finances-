@@ -102,6 +102,13 @@ object LocaleNumberFormatter {
         Money.toPlainString(amountE4, decimalPlaces)
 
     /**
+     * Editable text for a value that is already stored (edit forms, quick-pay presets): the exact
+     * amount, never rounded to the display decimals, so saving without changes keeps it intact.
+     */
+    fun formatExactEditableAmount(amountE4: Long): String =
+        Money.toExactPlainString(amountE4)
+
+    /**
      * Sanitizes user-typed exchange rate strings allowing up to [maxDecimals] fractional digits
      * even when the display currency decimal preference is set to 0.
      */

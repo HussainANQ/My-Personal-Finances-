@@ -112,10 +112,7 @@ fun AddEditIncomeScreen(
     LaunchedEffect(existingIncome) {
         if (!initialized && existingIncome != null) {
             title = existingIncome.title
-            amountText = LocaleNumberFormatter.formatRawEditableAmount(
-                existingIncome.amountE4,
-                prefs.decimalPlaces
-            )
+            amountText = LocaleNumberFormatter.formatExactEditableAmount(existingIncome.amountE4)
             currencyIso = existingIncome.currencyIso
             selectedCategoryId = existingIncome.categoryId
             selectedSubcategoryId = existingIncome.subcategoryId

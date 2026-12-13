@@ -106,10 +106,7 @@ fun AddEditDebtScreen(
         if (!initialized && existingDebt != null) {
             counterparty = existingDebt.counterpartyName
             type = existingDebt.type
-            principalText = LocaleNumberFormatter.formatRawEditableAmount(
-                existingDebt.principalAmountE4,
-                prefs.decimalPlaces
-            )
+            principalText = LocaleNumberFormatter.formatExactEditableAmount(existingDebt.principalAmountE4)
             currencyIso = existingDebt.currencyIso
             dueDateMillis = existingDebt.dueDateEpochMillis
             notes = existingDebt.notes

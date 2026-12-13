@@ -126,10 +126,7 @@ fun AddEditExpenseScreen(
     LaunchedEffect(existingExpense) {
         if (!initialized && existingExpense != null) {
             title = existingExpense.title
-            amountText = LocaleNumberFormatter.formatRawEditableAmount(
-                existingExpense.amountE4,
-                prefs.decimalPlaces
-            )
+            amountText = LocaleNumberFormatter.formatExactEditableAmount(existingExpense.amountE4)
             currencyIso = existingExpense.currencyIso
             selectedCategoryId = existingExpense.categoryId
             selectedSubcategoryId = existingExpense.subcategoryId

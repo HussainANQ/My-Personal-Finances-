@@ -54,6 +54,35 @@ class MoneyTest {
     }
 
     @Test
+    fun exactPlainStringNeverRoundsAndTrimsTrailingZeros() {
+        assertEquals("12.5", Money.toExactPlainString(125_000L))
+        assertEquals("100", Money.toExactPlainString(1_000_000L))
+        assertEquals("12.3456", Money.toExactPlainString(123_456L))
+        assertEquals("0", Money.toExactPlainString(0L))
+        // Re-saving the prefilled text must reproduce the stored value exactly.
+        listOf(125_000L, 1L, 123_456L, 1_000_000L, Money.MAX_ENTRY_E4).forEach { stored ->
+            assertEquals(stored, Money.parse(Money.toExactPlainString(stored)))
+        }
+    }
+
+    @Test
+    fun editingWithZeroDisplayDecimalsDoesNotCorruptTheAmount() {
+        val stored = Money.parse("12.50")!!
+        assertEquals("13", Money.toPlainString(stored, 0)) // display rounding is fine for labels
+        val prefill = Money.toExactPlainString(stored)
+        assertEquals("12.5", prefill)
+        assertEquals(stored, Money.parseOrZero(prefill))
+    }
+
+    @Test
+    fun plainStringDownNeverExceedsTheValue() {
+        assertEquals("12", Money.toPlainStringDown(125_000L, 0))
+        assertEquals("12.5", Money.toPlainStringDown(125_000L, 1))
+        assertEquals("1.24", Money.toPlainStringDown(12_499L, 2))
+        assertEquals("1", Money.toPlainStringDown(12_500L, 0))
+    }
+
+    @Test
     fun convertMultipliesByRateExactlyAndRoundsHalfUp() {
         assertEquals(Money.parse("375")!!, Money.convert(Money.parse("100")!!, 3.75))
         assertEquals(Money.parse("92")!!, Money.convert(Money.parse("100")!!, 0.92))
@@ -82,5 +111,11 @@ class MoneyTest {
             InputLimits.sanitizeClampedAmountInput("500.75", decimalPlaces = 2, maxAmountE4 = Money.parse("250")!!)
         )
         assertEquals("", InputLimits.sanitizeClampedAmountInput("5", decimalPlaces = 2, maxAmountE4 = 0L))
+        // A clamp must round down: with 0 decimals a 12.50 maximum becomes "12", never "13".
+        val clamped = InputLimits.sanitizeClampedAmountInput(
+            "99", decimalPlaces = 0, maxAmountE4 = Money.parse("12.50")!!
+        )
+        assertEquals("12", clamped)
+        assertEquals(true, Money.parseOrZero(clamped) <= Money.parse("12.50")!!)
     }
 }

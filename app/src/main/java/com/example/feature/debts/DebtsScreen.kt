@@ -1246,10 +1246,7 @@ fun RecordInstallmentSheet(
                         selected = false,
                         selectedColor = accent,
                         onClick = {
-                            amountText = LocaleNumberFormatter.formatRawEditableAmount(
-                                amountE4 = presetValueE4,
-                                decimalPlaces = preferences.decimalPlaces
-                            )
+                            amountText = LocaleNumberFormatter.formatExactEditableAmount(presetValueE4)
                             validationError = null
                         },
                         modifier = Modifier.weight(1f)

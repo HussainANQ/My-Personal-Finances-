@@ -81,6 +81,24 @@ object Money {
             .toPlainString()
 
     /**
+     * Like [toPlainString] but rounds toward zero, so the text never exceeds [amountE4]. Use it
+     * when the text is a limit (e.g. a maximum the user may type), never for prefilling a stored
+     * value.
+     */
+    fun toPlainStringDown(amountE4: Long, decimalPlaces: Int): String =
+        toBigDecimal(amountE4)
+            .setScale(decimalPlaces.coerceIn(0, SCALE_DIGITS), RoundingMode.DOWN)
+            .toPlainString()
+
+    /**
+     * The stored value written out exactly (up to [SCALE_DIGITS] decimals, trailing zeros
+     * trimmed), independent of the display-decimals preference. Use it to prefill an edit field
+     * so that re-saving an entry without touching the amount can never change it.
+     */
+    fun toExactPlainString(amountE4: Long): String =
+        toBigDecimal(amountE4).stripTrailingZeros().toPlainString()
+
+    /**
      * Multiplies an amount by an exchange [rate] (a ratio, not money, so it stays a Double) and
      * rounds HALF_UP back to internal units. Returns null for a non-finite rate or overflow.
      */

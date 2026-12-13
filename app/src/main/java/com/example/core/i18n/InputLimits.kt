@@ -27,7 +27,7 @@ object InputLimits {
         if (sanitized.isEmpty()) return ""
         val parsedE4 = Money.parse(sanitized)
         return if (parsedE4 == null || parsedE4 > limitE4) {
-            LocaleNumberFormatter.formatRawEditableAmount(limitE4, decimalPlaces)
+            Money.toPlainStringDown(limitE4, decimalPlaces)
         } else {
             sanitized
         }

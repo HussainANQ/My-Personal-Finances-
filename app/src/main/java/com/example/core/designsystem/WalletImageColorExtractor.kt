@@ -3,7 +3,8 @@ package com.example.core.designsystem
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
+import androidx.core.graphics.scale
+import androidx.core.net.toUri
 import java.io.File
 import kotlin.math.max
 import kotlin.math.min
@@ -30,7 +31,7 @@ object WalletImageColorExtractor {
     ): List<Long> {
         if (uriString.isBlank()) return emptyList()
         return runCatching {
-            val uri = Uri.parse(uriString)
+            val uri = uriString.toUri()
             val bytes = when (uri.scheme) {
                 "file" -> uri.path?.let { path -> File(path).takeIf { it.exists() }?.readBytes() }
                 else -> context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
@@ -70,7 +71,7 @@ object WalletImageColorExtractor {
                 val aspect = bitmap.width.toFloat() / bitmap.height.toFloat().coerceAtLeast(1f)
                 val outW = if (aspect >= 1f) targetMaxDim else (targetMaxDim * aspect).roundToInt().coerceAtLeast(1)
                 val outH = if (aspect < 1f) targetMaxDim else (targetMaxDim / aspect).roundToInt().coerceAtLeast(1)
-                Bitmap.createScaledBitmap(bitmap, outW, outH, true).also {
+                bitmap.scale(outW, outH, true).also {
                     if (it !== bitmap) bitmap.recycle()
                 }
             } else {

@@ -3,6 +3,7 @@ package com.example.core.designsystem
 import android.graphics.BlurMaskFilter
 import android.graphics.Path as AndroidPath
 import android.graphics.RectF
+import androidx.core.graphics.withClip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
@@ -189,58 +190,55 @@ fun Modifier.softInnerShadow(
             }
             val spread = blurPx * 2.5f + offsetPx * 2f
 
-            val saveCount = nativeCanvas.save()
-            nativeCanvas.clipPath(clipPath)
+            nativeCanvas.withClip(clipPath) {
+                // Dark top-left inner shadow via EVEN_ODD inverse cutout shifted (+dx, +dy)
+                val darkCutoutPath = AndroidPath().apply {
+                    fillType = AndroidPath.FillType.EVEN_ODD
+                    addRect(
+                        -spread,
+                        -spread,
+                        size.width + spread,
+                        size.height + spread,
+                        AndroidPath.Direction.CW
+                    )
+                    addRoundRect(
+                        RectF(dx, dy, size.width + dx, size.height + dy),
+                        cornerPx,
+                        cornerPx,
+                        AndroidPath.Direction.CW
+                    )
+                }
+                val darkInnerPaint = Paint().asFrameworkPaint().apply {
+                    isAntiAlias = true
+                    color = resolvedDark.toArgb()
+                    maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+                }
+                nativeCanvas.drawPath(darkCutoutPath, darkInnerPaint)
 
-            // Dark top-left inner shadow via EVEN_ODD inverse cutout shifted (+dx, +dy)
-            val darkCutoutPath = AndroidPath().apply {
-                fillType = AndroidPath.FillType.EVEN_ODD
-                addRect(
-                    -spread,
-                    -spread,
-                    size.width + spread,
-                    size.height + spread,
-                    AndroidPath.Direction.CW
-                )
-                addRoundRect(
-                    RectF(dx, dy, size.width + dx, size.height + dy),
-                    cornerPx,
-                    cornerPx,
-                    AndroidPath.Direction.CW
-                )
+                // Light bottom-right inner rim highlight via EVEN_ODD cutout shifted (-dx, -dy)
+                val lightCutoutPath = AndroidPath().apply {
+                    fillType = AndroidPath.FillType.EVEN_ODD
+                    addRect(
+                        -spread,
+                        -spread,
+                        size.width + spread,
+                        size.height + spread,
+                        AndroidPath.Direction.CW
+                    )
+                    addRoundRect(
+                        RectF(-dx, -dy, size.width - dx, size.height - dy),
+                        cornerPx,
+                        cornerPx,
+                        AndroidPath.Direction.CW
+                    )
+                }
+                val lightInnerPaint = Paint().asFrameworkPaint().apply {
+                    isAntiAlias = true
+                    color = resolvedLight.toArgb()
+                    maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+                }
+                nativeCanvas.drawPath(lightCutoutPath, lightInnerPaint)
             }
-            val darkInnerPaint = Paint().asFrameworkPaint().apply {
-                isAntiAlias = true
-                color = resolvedDark.toArgb()
-                maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
-            }
-            nativeCanvas.drawPath(darkCutoutPath, darkInnerPaint)
-
-            // Light bottom-right inner rim highlight via EVEN_ODD cutout shifted (-dx, -dy)
-            val lightCutoutPath = AndroidPath().apply {
-                fillType = AndroidPath.FillType.EVEN_ODD
-                addRect(
-                    -spread,
-                    -spread,
-                    size.width + spread,
-                    size.height + spread,
-                    AndroidPath.Direction.CW
-                )
-                addRoundRect(
-                    RectF(-dx, -dy, size.width - dx, size.height - dy),
-                    cornerPx,
-                    cornerPx,
-                    AndroidPath.Direction.CW
-                )
-            }
-            val lightInnerPaint = Paint().asFrameworkPaint().apply {
-                isAntiAlias = true
-                color = resolvedLight.toArgb()
-                maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
-            }
-            nativeCanvas.drawPath(lightCutoutPath, lightInnerPaint)
-
-            nativeCanvas.restoreToCount(saveCount)
         }
     }
 }

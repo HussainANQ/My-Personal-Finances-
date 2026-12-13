@@ -209,7 +209,7 @@ class DebtsViewModel @Inject constructor(
     fun onEvent(event: DebtsUiEvent) {
         when (event) {
             is DebtsUiEvent.SelectTab -> selectedTabFlow.value = event.type
-            is DebtsUiEvent.SearchQueryChanged -> searchQueryFlow.value = event.query
+            is DebtsUiEvent.SearchQueryChanged -> searchQueryFlow.value = event.query.take(InputLimits.MAX_TITLE_OR_NAME_LENGTH)
             is DebtsUiEvent.SelectCurrency -> selectedCurrencyIsoFlow.value = event.currencyIso
             is DebtsUiEvent.SelectStatusFilter -> statusFilterFlow.value = event.statusFilter
             is DebtsUiEvent.SaveDebt -> saveDebt(event)

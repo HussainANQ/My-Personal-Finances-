@@ -6,8 +6,6 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.core.data.local.dao.CategoryDao
 import com.example.core.data.local.dao.DebtDao
 import com.example.core.data.local.dao.ExpenseDao
@@ -15,6 +13,7 @@ import com.example.core.data.local.dao.IncomeDao
 import com.example.core.data.local.dao.SubcategoryDao
 import com.example.core.data.local.dao.WalletDao
 import com.example.core.data.local.db.FinanceDatabase
+import com.example.core.data.local.db.FinanceMigrations
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -29,14 +28,6 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
-    private val MIGRATION_5_6 = object : Migration(5, 6) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-            db.execSQL("ALTER TABLE wallet_transfers ADD COLUMN target_currency_iso TEXT NOT NULL DEFAULT ''")
-            db.execSQL("ALTER TABLE wallet_transfers ADD COLUMN target_amount REAL NOT NULL DEFAULT 0.0")
-            db.execSQL("ALTER TABLE wallet_transfers ADD COLUMN exchange_rate REAL NOT NULL DEFAULT 0.0")
-        }
-    }
-
     @Provides
     @Singleton
     fun provideFinanceDatabase(
@@ -46,8 +37,11 @@ object DatabaseModule {
             context,
             FinanceDatabase::class.java,
             "shouny_finance.db"
-        ).addMigrations(MIGRATION_5_6)
-            .fallbackToDestructiveMigration(dropAllTables = true)
+        ).addMigrations(*FinanceMigrations.ALL)
+            // Databases older than version 5 predate any migration and are the only ones that may be
+            // recreated. A missing migration for any later version now fails loudly instead of silently
+            // wiping the user's records.
+            .fallbackToDestructiveMigrationFrom(true, 1, 2, 3, 4)
             .build()
     }
 

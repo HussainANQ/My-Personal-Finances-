@@ -76,6 +76,12 @@ android {
   }
 }
 
+// Export Room's schema JSON (app/schemas/<db>/<version>.json). Commit these files: they are the
+// reference that migrations are written and tested against.
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {

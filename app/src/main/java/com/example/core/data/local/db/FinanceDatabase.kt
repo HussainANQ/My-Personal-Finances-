@@ -81,7 +81,7 @@ class FinanceTypeConverters {
         WalletTransferEntity::class
     ],
     version = 7,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters(FinanceTypeConverters::class)
 abstract class FinanceDatabase : RoomDatabase() {

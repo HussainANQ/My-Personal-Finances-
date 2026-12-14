@@ -99,10 +99,10 @@ app/src/main/
     │   │   ├── local/
     │   │   │   ├── entity/              # 9 Room entities + FinanceEnums + @Relation models
     │   │   │   ├── dao/                 # CategoryDao, SubcategoryDao, IncomeDao, ExpenseDao, DebtDao, WalletDao
-    │   │   │   └── db/                  # FinanceDatabase (v7) & FinanceTypeConverters
+    │   │   │   └── db/                  # FinanceDatabase (v7), FinanceMigrations & FinanceTypeConverters
     │   │   ├── preferences/             # UserPreferences & UserPreferencesRepository (DataStore)
     │   │   └── repository/              # FinanceRepository, OfflineFirstFinanceRepository, WalletBalanceCalculator
-    │   ├── di/                          # DatabaseModule (Room, MIGRATION_5_6, DAOs, DataStore) & RepositoryModule
+    │   ├── di/                          # DatabaseModule (Room, DAOs, DataStore) & RepositoryModule
     │   ├── designsystem/                # Theme, Color, Type, AdaptiveLayout, AdaptiveFormComponents,
     │   │                                # NeumorphicModifiers, NeumorphicComponents, SharedFinanceComponents,
     │   │                                # CategoryIconRegistry, SymbolAwareText, ContactPickerHelper,
@@ -144,7 +144,7 @@ The application implements **MVVM + Repository Pattern (Clean Offline-First Arch
 ### Room Database: `shouny_finance.db` (`FinanceDatabase`, `version = 7`)
 `FinanceTypeConverters` serializes `IncomeFrequency`, `DebtType`, `CategoryType`, `WalletType`, and `WalletMovementType` to/from SQLite `TEXT` columns.
 
-**Money storage (v7):** every monetary column is an `INTEGER` count of 1/10,000ths of the currency unit (fixed internal scale; columns and Kotlin properties carry an `_e4` / `E4` suffix, e.g. `amount_e4` / `amountE4`; 12.34 is stored as `123400`). Amounts are parsed once from text with `BigDecimal` (`Money.parse`, HALF_UP) and are never converted to floating point, so sums are exact. The user's "decimal places" setting only affects display. `exchange_rate` is a ratio, not money, and stays `REAL`. Version 7 changed the column types and names; there is no 6 to 7 data migration, so Room's destructive fallback recreates the database on upgrade (acceptable only while the app holds test data).
+**Money storage (v7):** every monetary column is an `INTEGER` count of 1/10,000ths of the currency unit (fixed internal scale; columns and Kotlin properties carry an `_e4` / `E4` suffix, e.g. `amount_e4` / `amountE4`; 12.34 is stored as `123400`). Amounts are parsed once from text with `BigDecimal` (`Money.parse`, HALF_UP) and are never converted to floating point, so sums are exact. The user's "decimal places" setting only affects display. `exchange_rate` is a ratio, not money, and stays `REAL`. Version 7 changed the column types and names; `FinanceMigrations.MIGRATION_6_7` rebuilds the six affected tables and converts every amount with `CAST(ROUND(value * 10000) AS INTEGER)`, keeping all rows. The app no longer wipes the database on a version change: only databases older than version 5 are recreated, and a missing migration for any later version fails loudly instead of deleting records. Every future schema change must add a migration to `FinanceMigrations` (migrations are frozen history; never edit a shipped one). Room exports its schema to `app/schemas/` (`room.schemaLocation` in `app/build.gradle.kts`); commit those JSON files. `FinanceMigrationTest` builds a version 6 database, runs the migrations and lets Room validate the result.
 
 | Table | Entity Class | Key Columns | Indices / Relations / Lifecycle |
 | :--- | :--- | :--- | :--- |
@@ -154,7 +154,7 @@ The application implements **MVVM + Repository Pattern (Clean Offline-First Arch
 | **`subcategories`** | `SubcategoryEntity` | `id`, `category_id`, `name_en`, `name_ar`, `created_at` | `ForeignKey.CASCADE` on `categories.id`; deleting individually clears `subcategory_id` on linked rows. Joined via `CategoryWithSubcategories`. |
 | **`wallets`** | `WalletEntity` | `id`, `name`, `wallet_type` (`CASH` \| `BANK_ACCOUNT` \| `DIGITAL_WALLET`), `platform_name`, `color_hex`, `icon_key`, `icon_uri`, `icon_hash`, `notes`, `created_at` | Indexed on `wallet_type`. Stores SHA-256 `icon_hash` for duplicate-icon detection. `deleteWalletSafely` unlinks ledger items and removes balances & transfers. |
 | **`wallet_balances`** | `WalletBalanceEntity` | `id`, `wallet_id`, `currency_iso`, `initial_balance_e4` | Unique composite index on `(wallet_id, currency_iso)`. Stores starting balances for primary and secondary currencies per wallet. |
-| **`wallet_transfers`** | `WalletTransferEntity` | `id`, `wallet_id`, `destination_wallet_id`, `movement_type` (`RECEIVE` \| `SEND` \| `TRANSFER` \| `EXCHANGE`), `amount_e4`, `currency_iso`, `target_currency_iso`, `target_amount_e4`, `exchange_rate`, `platform_name`, `counterparty_name`, `transaction_id`, `date_epoch_millis`, `notes`, `created_at` | Indexed on `wallet_id`, `destination_wallet_id`, `date_epoch_millis`. `MIGRATION_5_6` added `target_currency_iso`, `target_amount`, and `exchange_rate`; version 7 renamed `target_amount` to `target_amount_e4` (integer minor units, no migration: the database is recreated on upgrade). |
+| **`wallet_transfers`** | `WalletTransferEntity` | `id`, `wallet_id`, `destination_wallet_id`, `movement_type` (`RECEIVE` \| `SEND` \| `TRANSFER` \| `EXCHANGE`), `amount_e4`, `currency_iso`, `target_currency_iso`, `target_amount_e4`, `exchange_rate`, `platform_name`, `counterparty_name`, `transaction_id`, `date_epoch_millis`, `notes`, `created_at` | Indexed on `wallet_id`, `destination_wallet_id`, `date_epoch_millis`. `MIGRATION_5_6` added `target_currency_iso`, `target_amount`, and `exchange_rate`; version 7 renamed `target_amount` to `target_amount_e4` (integer minor units, converted by `MIGRATION_6_7`). |
 | **`debts`** | `DebtEntity` | `id`, `counterparty_name`, `type` (`DEBT_OWED` \| `LOAN_RECEIVABLE`), `principal_amount_e4`, `remaining_amount_e4`, `currency_iso`, `due_date_epoch_millis`, `notes`, `is_settled`, `created_at` | Indexed on `(type, is_settled)` and `due_date_epoch_millis`. |
 | **`debt_installments`** | `DebtInstallmentEntity` | `id`, `debt_id`, `payment_amount_e4`, `paid_at_epoch_millis`, `note` | `ForeignKey.CASCADE` on `debts.id`. Logged atomically with `remaining_amount_e4` / `is_settled` updates inside `DebtDao.recordInstallmentTransaction`. |
 
@@ -338,6 +338,7 @@ Unit tests live in `app/src/test/java/com/example/` and run on the JVM using JUn
 
 - `ExampleUnitTest` – formatting, input limits, balances, dashboard math (suites below).
 - `MoneyTest` – the `Money` integer minor-unit helpers (parsing, HALF_UP/DOWN rendering, conversion, exact edit-form round trip).
+- `FinanceMigrationTest` – opens a hand-built version 6 database through Room with the real migrations (money conversion, row preservation, foreign key cascade, schema validation).
 - `ExampleRobolectricTest` – resource lookups under Robolectric; the Arabic app name needs `@Config(qualifiers = "ar")` because the default locale is English.
 
 ### Verified Test Suites
